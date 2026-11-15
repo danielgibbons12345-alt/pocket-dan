@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SOP Builder">
+<meta name="theme-color" content="#0b1220">
+<title>SOP Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e6e95'/%3E%3Cpath d='M18 14h20l8 8v28H18z' fill='%23fff'/%3E%3Cpath d='M24 28h16M24 35h16M24 42h10' stroke='%230e6e95' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{ --bg:#f4f6f9; --panel:#fff; --line:#d5dce5; --text:#152233; --dim:#5c6b7d; --pri:#0e6e95; --priText:#fff; --soft:#e6f2f7; --red:#c0392b; --amber:#b86a00; --amberBg:#fff4de; --green:#1c7c45; color-scheme:light; }
+@media (prefers-color-scheme:dark){ :root{ --bg:#0b1220; --panel:#121c2c; --line:#24344a; --text:#e6eef7; --dim:#8fa1b5; --pri:#1596c7; --soft:#152a3c; --red:#ff6b61; --amber:#ffb84d; --amberBg:#33260d; --green:#4ade80; color-scheme:dark; } }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.45}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.bar h1{font-size:18px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 span{color:var(--pri)}
+.tabs{max-width:980px;margin:0 auto;padding:0 12px;display:flex;gap:2px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;font:inherit;font-weight:600;color:var(--dim);cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+main{max-width:980px;margin:0 auto;padding:16px 16px 80px}
+[hidden]{display:none!important}
+h2{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--pri);margin:22px 0 8px}
+h2:first-child{margin-top:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.hint{color:var(--dim);font-size:14px;margin:4px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.btn{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--priText)}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+input,textarea,select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;font:inherit;width:100%}
+textarea{min-height:76px;resize:vertical}
+label{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px;font-weight:600}
+.items{list-style:none;margin:0;padding:0}
+.items li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.items li:first-child{border-top:0}
+.items li .grow{flex:1;min-width:0}
+.items small{color:var(--dim);display:block}
+.status{font-size:14px;color:var(--dim);margin-top:8px;min-height:20px;white-space:pre-wrap}
+.status.err{color:var(--red)}
+.status.ok{color:var(--green)}
+.pill{display:inline-block;background:var(--soft);color:var(--pri);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.step .head{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.step .num{width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.step img{max-width:100%;max-height:260px;border-radius:8px;margin-top:8px;display:block}
+.warn input{border-color:var(--amber);background:var(--amberBg)}
+video{width:100%;max-height:52vh;background:#000;border-radius:10px;display:block}
+.clip{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.clip:first-child{border-top:0}
+.clip .t{width:84px;text-align:center;padding:6px}
+.engine{display:grid;gap:8px}
+.engine label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0;cursor:pointer;color:var(--text);font-weight:400;font-size:15px}
+.engine label.on{border-color:var(--pri);background:var(--soft)}
+.engine input{width:auto;margin-top:4px}
+.engine b{display:block}
+.engine small{color:var(--dim)}
+progress{width:100%;height:10px}
+#print{display:none}
+@media print{
+  header,main,.noprint{display:none!important}
+  html,body{background:#fff;color:#000}
+  #print{display:block;font-family:Calibri,Arial,sans-serif;font-size:11pt;padding:0 6mm}
+  #print h1{font-size:20pt;margin:0 0 8pt}
+  #print h2{font-size:13pt;color:#0e6e95;text-transform:none;letter-spacing:0;margin:14pt 0 4pt;break-after:avoid}
+  #print table{border-collapse:collapse;width:100%;margin:6pt 0}
+  #print td,#print th{border:1px solid #9aa9b8;padding:4pt 6pt;text-align:left;vertical-align:top}
+  #print th{background:#dcebf5}
+  #print .pstep{break-inside:avoid;margin:8pt 0}
+  #print .pwarn{background:#fff4de;border-left:4px solid #e08a00;padding:3pt 6pt;margin:3pt 0}
+  #print img{max-width:11cm;max-height:8cm;display:block;margin:4pt 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <button class="btn sm" id="back" hidden>‹ Library</button>
+    <h1 id="title">SOP <span>Builder</span></h1>
+    <span class="pill" id="saved" hidden>Saved</span>
+    <button class="btn sm" id="openSettings" aria-label="Settings">⚙ Settings</button>
+  </div>
+  <div class="tabs" id="tabs" hidden>
+    <button data-t="build" class="on">1 · Sources &amp; write</button>
+    <button data-t="edit">2 · Edit SOP</button>
+    <button data-t="video">3 · Video</button>
+    <button data-t="export">4 · Export</button>
+  </div>
+</header>
+
+<main>
+<!-- ===================== Library ===================== -->
+<section id="v-home">
+  <div class="card">
+    <h2>Start a new SOP</h2>
+    <p class="hint">Add your manuals and videos, and the builder writes a full Standard Operating Procedure you can edit and export to Word or PDF. Everything is stored in this browser on this device.</p>
+    <div class="row"><input id="newTitle" placeholder="What is the SOP for? e.g. Changeover of the capping machine" style="flex:1;min-width:220px"><button class="btn pri" id="newBtn">Create</button></div>
+  </div>
+  <div class="card">
+    <h2>Your SOPs</h2>
+    <ul class="items" id="lib"></ul>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="impBtn">Import a .sop.json file</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+  </div>
+</section>
+
+<!-- ===================== Build ===================== -->
+<section id="v-build" hidden>
+  <div class="card">
+    <h2>1. Sources</h2>
+    <p class="hint">Add equipment manuals, existing procedures, risk assessments or notes. PDF, Word (.docx) and text files are read on this device.</p>
+    <div class="row">
+      <button class="btn pri" id="srcBtn">+ Add manuals</button>
+      <button class="btn" id="srcPaste">Paste text</button>
+      <input type="file" id="srcFile" multiple hidden accept=".pdf,.docx,.txt,.md,.csv,.htm,.html,application/pdf,text/plain,image/*">
+    </div>
+    <div id="pasteBox" hidden style="margin-top:10px"><input id="pasteName" placeholder="Name, e.g. Operator notes"><textarea id="pasteText" placeholder="Paste text here" style="margin-top:8px;min-height:120px"></textarea><button class="btn sm" id="pasteAdd" style="margin-top:8px">Add as a source</button></div>
+    <div class="status" id="srcStatus"></div>
+    <ul class="items" id="srcList"></ul>
+  </div>
+  <div class="card">
+    <h2>2. What to write</h2>
+    <label>Task this SOP covers</label><input id="bTitle" placeholder="e.g. Cleaning and sanitising the filler heads">
+    <div class="grid">
+      <div><label>Detail level</label><select id="bDetail"><option value="concise">Concise – key steps only</option><option value="standard" selected>Standard</option><option value="detailed">Detailed – for new starters</option></select></div>
+      <div><label>Audience</label><input id="bAudience" placeholder="e.g. Line operators"></div>
+    </div>
+    <label>Anything else the writer should know (optional)</label><textarea id="bNotes" placeholder="e.g. Site rules, the machine model, which sections of the manual to use"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text)"><input type="checkbox" id="bQuiz" style="width:auto" checked>Include a knowledge check for training sign-off</label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text)" id="bReviseWrap" hidden><input type="checkbox" id="bRevise" style="width:auto">Revise the current draft rather than starting again</label>
+  </div>
+  <div class="card">
+    <h2>3. Choose the writer</h2>
+    <div class="engine" id="engines"></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="writeBtn">Write the SOP</button><button class="btn" id="stopBtn" hidden>Stop</button></div>
+    <progress id="writeProg" hidden></progress>
+    <div class="status" id="writeStatus"></div>
+    <div id="copilotBox" hidden>
+      <h2>Copilot hand-off</h2>
+      <p class="hint"><b>Step A.</b> Copy the request and paste it into Copilot. <span id="cpSize"></span></p>
+      <div class="row"><button class="btn pri" id="cpCopyFull">Copy request with manual text</button><button class="btn" id="cpCopyShort">Copy request only (attach the files in Copilot)</button><button class="btn sm" id="cpDownload">Download as .txt</button></div>
+      <p class="hint" style="margin-top:14px"><b>Step B.</b> Copy the whole of Copilot’s reply and paste it here.</p>
+      <textarea id="cpReply" placeholder="Paste Copilot’s reply here" style="min-height:130px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri" id="cpBuild">Build the SOP from the reply</button></div>
+      <div class="status" id="cpStatus"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Edit ===================== -->
+<section id="v-edit" hidden>
+  <div class="card">
+    <h2>Document control</h2>
+    <label>Title</label><input data-f="title">
+    <div class="grid">
+      <div><label>Document number</label><input data-f="docNo"></div>
+      <div><label>Version</label><input data-f="version"></div>
+      <div><label>Department / area</label><input data-f="dept"></div>
+      <div><label>Written by</label><input data-f="owner"></div>
+      <div><label>Approved by</label><input data-f="approver"></div>
+      <div><label>Effective date</label><input data-f="effective" type="date"></div>
+      <div><label>Review date</label><input data-f="review" type="date"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Purpose and scope</h2>
+    <label>Purpose</label><textarea data-f="purpose"></textarea>
+    <label>Scope</label><textarea data-f="scope"></textarea>
+  </div>
+  <div class="card" id="listsA"></div>
+  <div class="card">
+    <h2>Procedure</h2>
+    <div id="steps"></div>
+    <button class="btn pri" id="addStep">+ Add a step</button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
+  </div>
+  <div class="card" id="listsB"></div>
+  <div class="card">
+    <h2>Knowledge check</h2>
+    <p class="hint">One per line, as: question | answer</p>
+    <textarea data-q="quiz" style="min-height:120px"></textarea>
+  </div>
+</section>
+
+<!-- ===================== Video ===================== -->
+<section id="v-video" hidden>
+  <div class="card">
+    <h2>Video</h2>
+    <p class="hint">Load a recording of the task. Cut it into steps, add captions, and export a training video. Frames from the video become the pictures in the SOP.</p>
+    <div class="row"><button class="btn pri" id="vidBtn">Choose a video</button><span class="hint" id="vidName" style="margin:0"></span><input type="file" id="vidFile" accept="video/*" hidden></div>
+    <div id="vidWrap" hidden style="margin-top:12px">
+      <video id="vid" playsinline controls preload="metadata"></video>
+      <div class="row" style="margin-top:10px">
+        <button class="btn pri" id="markBtn">✂ Mark a step here</button>
+        <button class="btn" id="aiVidBtn">Find the steps automatically</button>
+        <span class="hint" style="margin:0" id="vidTime"></span>
+      </div>
+      <p class="hint">Play the video and press <b>Mark a step here</b> each time a new step begins. Each press ends the previous clip and starts the next.</p>
+      <div class="status" id="vidStatus"></div>
+      <progress id="vidProg" hidden max="1" value="0"></progress>
+    </div>
+  </div>
+  <div class="card" id="clipCard" hidden>
+    <h2>Clips</h2>
+    <div id="clips"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="clipsToSteps">Make SOP steps from the clips</button>
+      <button class="btn" id="stepsToCaptions">Use SOP step titles as captions</button>
+      <button class="btn sm danger" id="clipsClear">Remove all clips</button>
+    </div>
+    <div id="aiEditWrap" hidden>
+      <label>Tell the editor what to change</label>
+      <div class="row"><input id="aiEditText" placeholder="e.g. Cut the walk to the store room, speed up the waiting, merge clips 2 and 3" style="flex:1;min-width:200px"><button class="btn" id="aiEditBtn">Apply</button></div>
+    </div>
+  </div>
+  <div class="card" id="exportVidCard" hidden>
+    <h2>Export the training video</h2>
+    <div class="grid">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text);margin:0"><input type="checkbox" id="oTitle" style="width:auto" checked>Title card</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text);margin:0"><input type="checkbox" id="oCaps" style="width:auto" checked>Step captions</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text);margin:0"><input type="checkbox" id="oWarn" style="width:auto" checked>Show safety warnings</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:var(--text);margin:0"><input type="checkbox" id="oAudio" style="width:auto" checked>Keep the sound</label>
+      <div><select id="oRes"><option value="720">720p (smaller file)</option><option value="1080">1080p</option><option value="480">480p (smallest)</option></select></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="renderBtn">Export video</button><button class="btn" id="renderStop" hidden>Cancel</button></div>
+    <p class="hint">The video is rendered in real time on this device. Keep this tab open and in front until it finishes.</p>
+    <progress id="renderProg" hidden max="1" value="0"></progress>
+    <div class="status" id="renderStatus"></div>
+    <div class="row" id="renderOut"></div>
+  </div>
+</section>
+
+<!-- ===================== Export ===================== -->
+<section id="v-export" hidden>
+  <div class="card">
+    <h2>Export the SOP</h2>
+    <div class="row">
+      <button class="btn pri" id="xWord">Word document (.docx)</button>
+      <button class="btn" id="xPdf">Print or save as PDF</button>
+      <button class="btn" id="xCopy">Copy as text</button>
+      <button class="btn" id="xJson">Save project file (.sop.json)</button>
+    </div>
+    <p class="hint" style="margin-top:10px">The Word document includes document control, the full procedure with pictures, the knowledge check, a training sign-off sheet and revision history. The project file lets you move this SOP to another device and carry on editing.</p>
+    <div class="status" id="xStatus"></div>
+  </div>
+  <div class="card"><h2>Preview</h2><div id="preview"></div></div>
+</section>
+
+<!-- ===================== Settings ===================== -->
+<section id="v-settings" hidden>
+  <div class="card">
+    <h2>Your details</h2>
+    <div class="grid">
+      <div><label>Company or site name (appears on documents)</label><input id="sCompany"></div>
+      <div><label>Your name (default author)</label><input id="sAuthor"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Writers available on this device</h2>
+    <ul class="items" id="engineInfo"></ul>
+  </div>
+  <div class="card">
+    <h2>Optional: Gemini API key</h2>
+    <p class="hint">Only needed for automatic video analysis and scanned (photo) manuals. With a key, your sources are sent to Google’s Gemini service to be processed, so do not use it for confidential documents unless your organisation allows it. Leave it blank on a work laptop and use Copilot or the on-device writer instead.</p>
+    <label>API key</label><input id="sKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label>Model</label><input id="sModel" autocapitalize="off" spellcheck="false">
+  </div>
+  <div class="row"><button class="btn pri" id="sSave">Save settings</button><span class="status" id="sStatus" style="margin:0"></span></div>
+</section>
+</main>
+<div id="print"></div>
+
+<script>
+"use strict";
+/* ============================== Storage ============================== */
+const DB = (() => {
+  let dbp = null; const mem = {};
+  const open = () => dbp || (dbp = new Promise(res => { try { const r = indexedDB.open("sopbuilder", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+  const run = (mode, fn, d) => open().then(db => !db ? d : new Promise(res => { try { const t = db.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result !== undefined ? q.result : d); t.onerror = t.onabort = () => res(d); } catch (e) { res(d); } }));
+  return {
+    get: async (k, d) => { const v = await run("readonly", s => s.get(k), undefined); return v === undefined ? (k in mem ? mem[k] : d) : v; },
+    set: async (k, v) => { mem[k] = v; await run("readwrite", s => s.put(v, k)); },
+    del: async (k) => { delete mem[k]; await run("readwrite", s => s.delete(k)); }
+  };
+})();
+
+/* ============================== State and helpers ============================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => new Date().toLocaleDateString("en-CA");
+const ukDate = d => { if (!d) return ""; const t = new Date(d + (String(d).length === 10 ? "T12:00:00" : "")); return isNaN(t) ? String(d) : t.toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" }); };
+const LISTS_A = [["responsibilities", "Responsibilities"], ["ppe", "PPE required"], ["hazards", "Hazards and safety precautions"], ["tools", "Tools, equipment and materials"], ["prereq", "Before you start"]];
+const LISTS_B = [["quality", "Quality checks"], ["troubleshooting", "Troubleshooting (problem | action)"], ["records", "Records to complete"], ["definitions", "Definitions"], ["references", "References"]];
+const ALL_LISTS = LISTS_A.concat(LISTS_B);
+const ST = { settings:{ key:"", model:"gemini-flash-latest", company:"", author:"", engine:"" }, index:[] };
+let SOP = null, tab = "build", deviceAI = "unknown", busy = false, abortCtl = null;
+const VID = { file:null, url:"", gem:null };
+
+function status(id, text, kind){ const el = $(id); el.textContent = text || ""; el.className = "status" + (kind ? " " + kind : ""); }
+function blankSop(title){
+  const s = { id:uid(), created:Date.now(), updated:Date.now(), title:title || "Untitled SOP", docNo:"", version:"1.0", dept:"", owner:ST.settings.author || "", approver:"", effective:today(), review:"", purpose:"", scope:"", steps:[], quiz:[], sources:[], clips:[], brief:{ detail:"standard", audience:"", notes:"", quiz:true } };
+  ALL_LISTS.forEach(([k]) => s[k] = []);
+  return s;
+}
+let saveTimer = null;
+function touch(){ if (!SOP) return; SOP.updated = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); }
+async function saveNow(){
+  if (!SOP) return; clearTimeout(saveTimer);
+  await DB.set("sop:" + SOP.id, SOP);
+  const e = { id:SOP.id, title:SOP.title, updated:SOP.updated, steps:SOP.steps.length };
+  const i = ST.index.findIndex(x => x.id === SOP.id); if (i >= 0) ST.index[i] = e; else ST.index.unshift(e);
+  await DB.set("index", ST.index);
+  const p = $("saved"); p.hidden = false; clearTimeout(p._t); p._t = setTimeout(() => p.hidden = true, 1200);
+}
+function download(blob, name){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+const fileName = ext => (SOP.docNo ? SOP.docNo + " " : "") + String(SOP.title || "SOP").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) + ext;
+async function copyText(t){ try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok; } }
+const fmtT = s => { s = Math.max(0, +s || 0); const m = Math.floor(s / 60); return m + ":" + (s - m * 60).toFixed(1).padStart(4, "0"); };
+const parseT = v => { v = String(v).trim(); const p = v.split(":").map(Number); if (p.some(isNaN)) return null; return p.reduce((a, b) => a * 60 + b, 0); };
+
+/* ============================== Navigation ============================== */
+function show(view){
+  ["home", "build", "edit", "video", "export", "settings"].forEach(v => $("v-" + v).hidden = v !== view);
+  const inSop = !!SOP && view !== "home" && view !== "settings";
+  $("tabs").hidden = !inSop; $("back").hidden = view === "home";
+  $("title").innerHTML = inSop ? esc(SOP.title) : "SOP <span>Builder</span>";
+  if (inSop) { tab = view; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === view)); }
+  if (view === "home") renderLib();
+  if (view === "build") renderBuild();
+  if (view === "edit") renderEdit();
+  if (view === "video") renderVideo();
+  if (view === "export") $("preview").innerHTML = sopHtml();
+  if (view === "settings") renderSettings();
+  window.scrollTo(0, 0);
+}
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.t); };
+$("back").onclick = async () => { if (!$("v-settings").hidden && SOP) return show(tab); await saveNow(); SOP = null; closeVideo(); show("home"); };
+$("openSettings").onclick = () => show("settings");
+
+/* ============================== Library ============================== */
+function renderLib(){
+  const ul = $("lib");
+  ul.innerHTML = ST.index.length ? ST.index.map(e => `<li><div class="grow"><b>${esc(e.title)}</b><small>${e.steps || 0} steps · edited ${ukDate(new Date(e.updated).toISOString().slice(0, 10))}</small></div><button class="btn sm pri" data-open="${e.id}">Open</button><button class="btn sm" data-dup="${e.id}">Copy</button><button class="btn sm danger" data-del="${e.id}">Delete</button></li>`).join("") : `<li><div class="grow hint">No SOPs yet. Create your first one above.</div></li>`;
+}
+async function openSop(id){ const s = await DB.get("sop:" + id, null); if (!s) return; SOP = Object.assign(blankSop(), s); closeVideo(); show(SOP.steps.length ? "edit" : "build"); }
+$("lib").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.open) return openSop(b.dataset.open);
+  if (b.dataset.dup) { const s = await DB.get("sop:" + b.dataset.dup, null); if (!s) return; SOP = Object.assign(blankSop(), s, { id:uid(), title:s.title + " (copy)", created:Date.now() }); await saveNow(); SOP = null; return renderLib(); }
+  if (b.dataset.del) { const e2 = ST.index.find(x => x.id === b.dataset.del); if (!confirm(`Delete “${e2 ? e2.title : "this SOP"}”? This cannot be undone.`)) return; await DB.del("sop:" + b.dataset.del); ST.index = ST.index.filter(x => x.id !== b.dataset.del); await DB.set("index", ST.index); renderLib(); }
+};
+$("newBtn").onclick = async () => { SOP = blankSop($("newTitle").value.trim()); $("newTitle").value = ""; await saveNow(); show("build"); };
+$("newTitle").onkeydown = e => { if (e.key === "Enter") $("newBtn").click(); };
+$("impBtn").onclick = () => $("impFile").click();
+$("impFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.steps)) throw 0; SOP = Object.assign(blankSop(), j, { id:uid() }); await saveNow(); show("edit"); } catch (err) { alert("That file is not a SOP Builder project file."); } };
+
+/* ============================== Libraries (bundled, loaded when needed) ============================== */
+const LIBS = { pdf:["pdf.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"], pdfworker:["pdf.worker.min.js", "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"], mammoth:["mammoth.browser.min.js", "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"] };
+const libDone = {};
+function loadLib(k){
+  return libDone[k] || (libDone[k] = new Promise((res, rej) => {
+    const inline = document.getElementById("lib-" + k);
+    if (inline) { const s = document.createElement("script"); s.text = inline.textContent; document.head.appendChild(s); return res(); }
+    const tryAt = i => { const s = document.createElement("script"); s.src = i === 0 ? "lib/" + LIBS[k][0] : LIBS[k][1]; s.onload = () => res(); s.onerror = () => i === 0 ? tryAt(1) : (delete libDone[k], rej(new Error("Could not load the file reader. Check that the lib folder is next to this page."))); document.head.appendChild(s); };
+    tryAt(0);
+  }));
+}
+async function extractPdf(file, onProg){
+  await loadLib("pdf"); await loadLib("pdfworker"); // the worker script on the main thread means no separate worker file is needed (works from a local file)
+  const pdf = await window.pdfjsLib.getDocument({ data:await file.arrayBuffer() }).promise;
+  let out = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    let page = "", lastY = null;
+    for (const it of tc.items) { const y = it.transform ? it.transform[5] : null; if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !page.endsWith("\n")) page += "\n"; page += it.str + (it.hasEOL ? "\n" : ""); if (y !== null) lastY = y; }
+    out += `[Page ${p}]\n` + page.replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n") + "\n\n";
+    onProg && onProg(`Reading ${file.name}: page ${p} of ${pdf.numPages}…`);
+  }
+  return out;
+}
+async function extractDocx(file){ await loadLib("mammoth"); return (await window.mammoth.extractRawText({ arrayBuffer:await file.arrayBuffer() })).value; }
+async function blobB64(blob){ const u8 = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+
+/* ============================== Sources ============================== */
+async function addSourceFile(file){
+  const name = file.name, low = name.toLowerCase(); let text = "";
+  const say = t => status("srcStatus", t);
+  say(`Reading ${name}…`);
+  if (low.endsWith(".pdf") || file.type === "application/pdf") {
+    text = await extractPdf(file, say);
+    if (text.replace(/\[Page \d+\]/g, "").trim().length < 80) { if (!ST.settings.key) throw new Error(`${name} looks like a scanned document with no readable text. Attach it directly in Copilot instead, or add a Gemini key in Settings to scan it.`); say(`Scanning ${name}…`); text = await geminiOcr(file); }
+  } else if (low.endsWith(".docx")) text = await extractDocx(file);
+  else if (/^image\//.test(file.type)) { if (!ST.settings.key) throw new Error(`${name} is a picture. Attach it directly in Copilot instead, or add a Gemini key in Settings to scan it.`); say(`Scanning ${name}…`); text = await geminiOcr(file); }
+  else if (/\.html?$/.test(low)) { const d = new DOMParser().parseFromString(await file.text(), "text/html"); d.querySelectorAll("script,style").forEach(n => n.remove()); text = d.body ? d.body.innerText || d.body.textContent : ""; }
+  else if (low.endsWith(".doc")) throw new Error(`${name} is an old-style .doc file. Open it in Word and save it as .docx or PDF first.`);
+  else text = await file.text();
+  text = text.replace(/\r/g, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\n{3,}/g, "\n\n").trim();
+  if (!text) throw new Error(`No text found in ${name}.`);
+  SOP.sources.push({ id:uid(), name, text });
+}
+$("srcBtn").onclick = () => $("srcFile").click();
+$("srcFile").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; const errs = [];
+  for (const f of files) { try { await addSourceFile(f); } catch (err) { errs.push(err.message || String(err)); } }
+  touch(); renderSources();
+  status("srcStatus", errs.length ? errs.join("\n") : files.length ? "Added." : "", errs.length ? "err" : "ok");
+};
+$("srcPaste").onclick = () => $("pasteBox").hidden = !$("pasteBox").hidden;
+$("pasteAdd").onclick = () => { const t = $("pasteText").value.trim(); if (!t) return; SOP.sources.push({ id:uid(), name:$("pasteName").value.trim() || "Pasted text", text:t }); $("pasteText").value = ""; $("pasteName").value = ""; $("pasteBox").hidden = true; touch(); renderSources(); };
+function renderSources(){
+  $("srcList").innerHTML = SOP.sources.map(s => `<li><div class="grow"><b>${esc(s.name)}</b><small>${s.text.length.toLocaleString("en-GB")} characters · about ${Math.max(1, Math.round(s.text.split(/\s+/).length / 450))} page(s)</small></div><button class="btn sm danger" data-rm="${s.id}">Remove</button></li>`).join("");
+  updateCopilotSize();
+}
+$("srcList").onclick = e => { const b = e.target.closest("[data-rm]"); if (!b) return; SOP.sources = SOP.sources.filter(s => s.id !== b.dataset.rm); touch(); renderSources(); };
+const sourcesText = (limit) => { let t = SOP.sources.map(s => `===== SOURCE: ${s.name} =====\n${s.text}`).join("\n\n"); if (VID.notes) t += "\n\n===== SOURCE: steps seen in the video =====\n" + VID.notes; return limit && t.length > limit ? t.slice(0, limit) + "\n[source text cut short here]" : t; };
+
+/* ============================== Build view and engines ============================== */
+const ENGINES = {
+  device:{ name:"On-device AI", desc:"Uses the AI model built into this browser (Edge or Chrome). Nothing leaves this device and no account is needed." },
+  copilot:{ name:"Copilot hand-off", desc:"The builder writes the request, you paste it into Microsoft Copilot (including Copilot’s Claude models) and paste the reply back. No key or extra account needed." },
+  builtin:{ name:"Built-in writer (works offline)", desc:"Instant, no AI service. Finds the steps, warnings, PPE and tools in your manuals and lays them out as a SOP for you to tidy." },
+  gemini:{ name:"Gemini API key", desc:"Fully automatic, and can watch videos. Sends your sources to Google’s service." }
+};
+function availableEngines(){ const a = []; if (deviceAI === "available" || deviceAI === "downloadable" || deviceAI === "downloading") a.push("device"); a.push("copilot", "builtin"); if (ST.settings.key) a.unshift("gemini"); return a; }
+function currentEngine(){ const a = availableEngines(); return a.includes(ST.settings.engine) ? ST.settings.engine : a[0]; }
+function renderBuild(){
+  $("bTitle").value = SOP.title === "Untitled SOP" ? "" : SOP.title; $("bDetail").value = SOP.brief.detail; $("bAudience").value = SOP.brief.audience; $("bNotes").value = SOP.brief.notes; $("bQuiz").checked = SOP.brief.quiz !== false;
+  $("bReviseWrap").hidden = !SOP.steps.length; $("bRevise").checked = false;
+  const cur = currentEngine();
+  $("engines").innerHTML = availableEngines().map(k => `<label class="${k === cur ? "on" : ""}"><input type="radio" name="eng" value="${k}" ${k === cur ? "checked" : ""}><span><b>${ENGINES[k].name}${k === "device" && deviceAI !== "available" ? " (first use downloads the model)" : ""}</b><small>${ENGINES[k].desc}</small></span></label>`).join("");
+  $("copilotBox").hidden = cur !== "copilot"; $("writeBtn").textContent = cur === "copilot" ? "Prepare the Copilot request" : "Write the SOP";
+  renderSources(); status("writeStatus", "");
+}
+$("engines").onchange = e => { ST.settings.engine = e.target.value; DB.set("settings", ST.settings); readBrief(); renderBuild(); };
+function readBrief(){ const t = $("bTitle").value.trim(); if (t) SOP.title = t; SOP.brief = { detail:$("bDetail").value, audience:$("bAudience").value.trim(), notes:$("bNotes").value.trim(), quiz:$("bQuiz").checked }; touch(); }
+["bTitle", "bDetail", "bAudience", "bNotes", "bQuiz"].forEach(id => $(id).addEventListener("change", () => { readBrief(); updateCopilotSize(); }));
+
+const SPEC = `{
+  "title": "short title of the procedure",
+  "purpose": "one or two sentences: why this procedure exists",
+  "scope": "who and what it applies to, and what it does not cover",
+  "responsibilities": ["Role: what they are responsible for"],
+  "definitions": ["Term: meaning"],
+  "ppe": ["each item of PPE required"],
+  "hazards": ["Hazard: the precaution or control"],
+  "tools": ["each tool, piece of equipment or material needed"],
+  "prereq": ["each check or condition that must be true before starting"],
+  "steps": [{"title": "3 to 7 words starting with a verb", "text": "exactly what to do, one action, plain imperative", "warning": "safety or quality warning for this step, or empty", "check": "how the operator knows the step was done correctly, or empty"}],
+  "quality": ["each quality or completion check"],
+  "troubleshooting": ["problem | what to do"],
+  "records": ["each record or form to complete"],
+  "references": ["source documents used, with section or page"],
+  "quiz": [{"q": "question", "a": "answer"}]
+}`;
+function rulesText(){
+  const b = SOP.brief, n = { concise:"Keep it concise: only the essential steps, typically 6 to 12.", standard:"Use a standard level of detail, typically 8 to 20 steps.", detailed:"Be detailed enough for a new starter who has never done the task; do not skip small actions. Use as many steps as the task needs." }[b.detail] || "";
+  return [
+    "Write in plain British English. Use short imperative sentences (\"Press the green start button\").",
+    "One action per step, in the exact order the work is done. " + n,
+    "Use ONLY information from the sources. Never invent settings, values, temperatures, torques, times, part numbers or chemical names. Where the sources do not say something a safe procedure needs, write [CONFIRM: what needs checking] instead of guessing.",
+    "Put every safety warning from the sources on the step it applies to, and list general hazards under hazards with their precaution. Include isolation / lock-out steps where the sources mention them.",
+    "Keep exact button names, screen labels, units and values as they appear in the sources.",
+    b.audience ? "The readers are: " + b.audience + "." : "",
+    b.quiz !== false ? "Write 5 to 8 knowledge-check questions with answers that test the critical safety and quality points." : "Leave quiz as an empty list.",
+    b.notes ? "Extra instructions from the author: " + b.notes : ""
+  ].filter(Boolean).map((r, i) => (i + 1) + ". " + r).join("\n");
+}
+function draftForPrompt(){ const d = { title:SOP.title, purpose:SOP.purpose, scope:SOP.scope, steps:SOP.steps.map(s => ({ title:s.title, text:s.text, warning:s.warning, check:s.check })), quiz:SOP.quiz }; ALL_LISTS.forEach(([k]) => d[k] = SOP[k]); return JSON.stringify(d, null, 1); }
+function buildPrompt(withSources, limit){
+  const revise = $("bRevise").checked && SOP.steps.length;
+  return `You are an expert technical writer who produces Standard Operating Procedures (SOPs) for operations teams.\n\nTASK: ${revise ? "Revise and improve the current draft SOP below" : "Write a complete SOP"} for: ${SOP.title}\n\nRULES\n${rulesText()}\n\nOUTPUT\nReply with ONE JSON object only, inside a single code block, with exactly this structure and no other text:\n${SPEC}\n` +
+    (revise ? `\nCURRENT DRAFT (JSON)\n${draftForPrompt()}\n` : "") +
+    (withSources ? `\nSOURCES\n${sourcesText(limit) || "(none provided)"}\n` : `\nSOURCES\nThe source manuals are attached to this message as files.\n`);
+}
+function parseJson(text){
+  let t = String(text || "").trim(); const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) t = fence[1].trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b <= a) throw new Error("No SOP data was found in the reply. Make sure you copied the whole reply, including the code block.");
+  t = t.slice(a, b + 1).replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, "$1");
+  try { return JSON.parse(t); } catch (e) { throw new Error("The reply could not be read (it may have been cut off). Ask for it again, or ask for a shorter SOP."); }
+}
+const asStr = v => v == null ? "" : typeof v === "string" ? v.trim() : typeof v === "object" ? Object.values(v).filter(x => typeof x === "string" || typeof x === "number").join(" | ") : String(v);
+const asList = v => (Array.isArray(v) ? v : v ? String(v).split("\n") : []).map(asStr).filter(Boolean);
+function applyDraft(j){
+  if (!j || !Array.isArray(j.steps) || !j.steps.length) throw new Error("The writer did not return any steps. Add more source material or describe the task more specifically, then try again.");
+  const old = SOP.steps;
+  if (asStr(j.title) && (SOP.title === "Untitled SOP" || !SOP.title)) SOP.title = asStr(j.title);
+  SOP.purpose = asStr(j.purpose) || SOP.purpose; SOP.scope = asStr(j.scope) || SOP.scope;
+  ALL_LISTS.forEach(([k]) => { const l = asList(j[k]); if (l.length || !SOP[k].length) SOP[k] = l; });
+  SOP.steps = j.steps.map((s, i) => {
+    const title = asStr(s.title) || "Step " + (i + 1);
+    const keep = old.find(o => o.title.toLowerCase() === title.toLowerCase()) || (old.length === j.steps.length ? old[i] : null);
+    const st = { id:keep ? keep.id : uid(), title, text:asStr(s.text || s.instruction), warning:asStr(s.warning), check:asStr(s.check), img:keep ? keep.img : null };
+    if (typeof s.start === "number") { st.t0 = s.start; st.t1 = typeof s.end === "number" ? s.end : s.start + 8; }
+    return st;
+  });
+  const quiz = (Array.isArray(j.quiz) ? j.quiz : []).map(q => ({ q:asStr(q.q || q.question), a:asStr(q.a || q.answer) })).filter(q => q.q);
+  if (quiz.length || !SOP.quiz.length) SOP.quiz = quiz;
+  if (!SOP.owner) SOP.owner = ST.settings.author || "";
+  touch();
+}
+
+/* ---------- Gemini (optional key) ---------- */
+const G = "https://generativelanguage.googleapis.com";
+const gModels = () => [ST.settings.model, "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"].filter((m, i, a) => m && a.indexOf(m) === i);
+async function geminiCall(parts, opts){
+  let lastErr = "";
+  for (const model of gModels()) {
+    let r;
+    try { r = await fetch(`${G}/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method:"POST", signal:abortCtl && abortCtl.signal, headers:{ "Content-Type":"application/json", "x-goog-api-key":ST.settings.key }, body:JSON.stringify({ contents:[{ role:"user", parts }], generationConfig:Object.assign({ temperature:0.2, maxOutputTokens:32000 }, opts && opts.json ? { responseMimeType:"application/json" } : {}) }) }); }
+    catch (e) { if (e.name === "AbortError") throw e; lastErr = "Could not reach Google’s service. Check the internet connection (a work network may block it)."; continue; }
+    if (!r.ok) { const j = await r.json().catch(() => ({})); lastErr = (j.error && j.error.message) || "Error " + r.status; if (r.status === 400 && /API key/i.test(lastErr)) throw new Error("The Gemini API key is not valid. Check it in Settings."); continue; }
+    const j = await r.json(); const t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || "").join("").trim();
+    if (t) return t; lastErr = "The model returned an empty answer.";
+  }
+  throw new Error(lastErr || "The AI service did not answer.");
+}
+async function geminiOcr(file){
+  if (file.size > 18 * 1024 * 1024) throw new Error(file.name + " is too big to scan (about 18 MB maximum).");
+  return geminiCall([{ inlineData:{ mimeType:file.type || "application/pdf", data:await blobB64(file) } }, { text:"Transcribe ALL the text in this document faithfully, keeping headings, numbered steps, warnings and tables (tables as rows with | between cells). Do not summarise or add commentary." }]);
+}
+async function geminiUpload(file, onProg){
+  const mime = file.type || "video/mp4", H = { "x-goog-api-key":ST.settings.key };
+  let info = null;
+  try {
+    const start = await fetch(`${G}/upload/v1beta/files`, { method:"POST", headers:Object.assign({ "X-Goog-Upload-Protocol":"resumable", "X-Goog-Upload-Command":"start", "X-Goog-Upload-Header-Content-Length":String(file.size), "X-Goog-Upload-Header-Content-Type":mime, "Content-Type":"application/json" }, H), body:JSON.stringify({ file:{ display_name:"sop-video" } }) });
+    const url = start.headers.get("x-goog-upload-url"); if (!start.ok || !url) throw new Error("upload start failed");
+    onProg("Uploading the video for analysis…");
+    const up = await fetch(url, { method:"POST", headers:{ "X-Goog-Upload-Offset":"0", "X-Goog-Upload-Command":"upload, finalize" }, body:file });
+    if (!up.ok) throw new Error("upload failed"); info = (await up.json()).file;
+  } catch (e) {
+    if (file.size <= 18 * 1024 * 1024) return { inlineData:{ mimeType:mime, data:await blobB64(file) } };
+    throw new Error("The video could not be uploaded for analysis. Check the connection, or try a shorter or smaller video.");
+  }
+  for (let i = 0; i < 120 && info.state !== "ACTIVE"; i++) {
+    if (info.state === "FAILED") throw new Error("Google could not process this video format.");
+    onProg("Processing the video…"); await new Promise(r => setTimeout(r, 2500));
+    info = await (await fetch(`${G}/v1beta/${info.name}`, { headers:H })).json();
+  }
+  return { fileData:{ mimeType:info.mimeType || mime, fileUri:info.uri } };
+}
+
+/* ---------- On-device browser AI (Prompt API in Edge / Chrome) ---------- */
+async function detectDeviceAI(){ try { if (!("LanguageModel" in self)) return deviceAI = "unavailable"; deviceAI = await self.LanguageModel.availability(); } catch (e) { deviceAI = "unavailable"; } return deviceAI; }
+async function deviceSession(onProg){
+  return self.LanguageModel.create({ monitor(m){ m.addEventListener("downloadprogress", e => onProg && onProg(`Downloading the on-device model: ${Math.round((e.loaded || 0) * 100)}%`)); } });
+}
+async function devicePrompt(session, prompt){ const s = await session.clone(); try { return await s.prompt(prompt, abortCtl ? { signal:abortCtl.signal } : undefined); } finally { try { s.destroy(); } catch (e) {} } }
+async function deviceWrite(onProg){
+  const session = await deviceSession(onProg); deviceAI = "available";
+  try {
+    const text = sourcesText(), size = 5000, chunks = []; for (let i = 0; i < text.length; i += size) chunks.push(text.slice(i, i + size + 300));
+    const parts = [];
+    for (let i = 0; i < chunks.length; i++) {
+      onProg(`Reading the sources: part ${i + 1} of ${chunks.length}…`, (i + 0.5) / (chunks.length + 1));
+      const p = `You are extracting material for a Standard Operating Procedure about: ${SOP.title}\n\nRULES\n${rulesText()}\n\nFrom the SOURCE TEXT below, extract only what is relevant to that task. Reply with ONE JSON object only:\n{"steps":[{"title":"","text":"","warning":"","check":""}],"ppe":[""],"hazards":[""],"tools":[""],"prereq":[""],"quality":[""],"troubleshooting":["problem | action"],"records":[""]}\nUse empty lists if this part of the source has nothing relevant.\n\nSOURCE TEXT\n${chunks[i]}`;
+      try { parts.push(parseJson(await devicePrompt(session, p))); } catch (e) { if (e.name === "AbortError") throw e; }
+    }
+    const merged = { steps:[] }; const seen = new Set();
+    for (const p of parts) { for (const s of (Array.isArray(p.steps) ? p.steps : [])) { const k = asStr(s.title).toLowerCase() + "|" + asStr(s.text).toLowerCase().slice(0, 40); if (asStr(s.text) && !seen.has(k)) { seen.add(k); merged.steps.push(s); } } ["ppe", "hazards", "tools", "prereq", "quality", "troubleshooting", "records"].forEach(k => merged[k] = dedupe((merged[k] || []).concat(asList(p[k])))); }
+    if (!merged.steps.length) throw new Error("The on-device model could not find any steps in the sources. Try the Copilot hand-off or the built-in writer.");
+    onProg("Writing the summary sections…", 0.95);
+    try { const head = parseJson(await devicePrompt(session, `These are the steps of a Standard Operating Procedure titled "${SOP.title}":\n${merged.steps.map((s, i) => (i + 1) + ". " + asStr(s.title) + " – " + asStr(s.text)).join("\n").slice(0, 4500)}\n\nReply with ONE JSON object only, in British English:\n{"purpose":"one or two sentences","scope":"who and what it applies to","responsibilities":["Role: responsibility"]${SOP.brief.quiz !== false ? ',"quiz":[{"q":"question","a":"answer"}]' : ""}}`)); Object.assign(merged, { purpose:head.purpose, scope:head.scope, responsibilities:head.responsibilities, quiz:head.quiz }); } catch (e) { if (e.name === "AbortError") throw e; }
+    merged.references = SOP.sources.map(s => s.name);
+    return merged;
+  } finally { try { session.destroy(); } catch (e) {} }
+}
+const dedupe = l => { const seen = new Set(); return l.filter(x => { const k = x.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+
+/* ---------- Built-in writer (no AI service) ---------- */
+const VERBS = "adjust align apply attach check clean clear click close collect complete confirm connect cover cut disconnect dispose drain dry empty enter ensure fill fit flush follow hold identify inform insert inspect install isolate label leave lift load lock log loosen lower lubricate measure mix monitor mount move notify open operate place position pour power prepare press pull push put raise record refit release remove repeat replace report reset return rinse rotate run sanitise sanitize scan secure select set shut sign slide spray start stop store switch tag take test tighten top turn unload unlock unplug unscrew use verify wait wash wear weigh wipe".split(" ");
+const PPE_WORDS = ["safety glasses", "safety goggles", "goggles", "eye protection", "face shield", "visor", "gloves", "heat-resistant gloves", "chemical-resistant gloves", "cut-resistant gloves", "hearing protection", "ear defenders", "ear plugs", "safety boots", "safety shoes", "safety footwear", "hi-vis", "high-visibility", "hard hat", "bump cap", "hairnet", "hair net", "beard snood", "apron", "overalls", "coveralls", "lab coat", "respirator", "dust mask", "face mask", "arm guards", "harness"];
+function builtinWrite(){
+  const out = { title:SOP.title, steps:[], ppe:[], hazards:[], tools:[], prereq:[], quality:[], troubleshooting:[], records:[], references:SOP.sources.map(s => s.name), responsibilities:[], definitions:[] };
+  const WARN = /\b(warning|caution|danger|hazard|do not|don't|never|must not|risk of|beware|hot surface|electric shock|trap|crush|entangle)\b/i;
+  const focus = (SOP.title + " " + SOP.brief.notes).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3 && !/^(with|from|that|this|procedure|standard|operating|machine|line|the)$/.test(w));
+  const stepRe = /^\s*(?:step\s*)?(?:\(?\d{1,2}[.):]|\(?[a-h][.)]|[-•*▪■►✓]|\d{1,2}\.\d{1,2}\.?)\s+(.{6,})$/i;
+  let section = "", pendingWarn = "", firstPara = ""; const cand = [];
+  const rawLines = (SOP.sources.map(s => s.text).join("\n\n") + (VID.notes ? "\n\n" + VID.notes : "")).split("\n").map(l => l.replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()), all = [];
+  for (const l of rawLines) { const prev = all[all.length - 1]; if (prev && l && /^[a-z]/.test(l) && !/[.!?:]$/.test(prev) && prev.length > 30) all[all.length - 1] = prev + " " + l; else all.push(l); } // re-join sentences that a PDF wrapped across lines
+  const seenStep = new Set();
+  for (const line of all) {
+    if (!line || /^\[Page \d+\]$/.test(line)) continue;
+    const isHead = line.length < 70 && !/[.;,]$/.test(line) && (/^(\d+(\.\d+)*\.?\s+)?[A-Z][A-Za-z0-9 /&,'’()-]+:?$/.test(line)) && (line === line.toUpperCase() || line.split(" ").length <= 7) && !stepRe.test(line) && !VERBS.includes(line.split(" ")[0].toLowerCase());
+    if (isHead) { section = line.toLowerCase(); continue; }
+    PPE_WORDS.forEach(p => { if (line.toLowerCase().includes(p)) out.ppe.push(p[0].toUpperCase() + p.slice(1)); });
+    const m = stepRe.exec(line), body = (m ? m[1] : line).replace(/^[^\p{L}\p{N}\[(]+/u, "").trim(), first = body.split(/[\s,]/)[0].toLowerCase();
+    const inSec = re => re.test(section);
+    if (inSec(/tool|equipment|material|you will need|required items|parts list/) && body.length < 120 && !WARN.test(body)) { out.tools.push(body.replace(/[.;]$/, "")); continue; }
+    if (inSec(/troubleshoot|fault|problem|error/) && body.length > 12) { out.troubleshooting.push(body.replace(/\s[-–:]\s/, " | ")); continue; }
+    if (inSec(/record|document|form|log sheet/) && m) { out.records.push(body); continue; }
+    if (inSec(/purpose|introduction|overview|scope|general description/) && !m && body.length > 40 && !firstPara) { firstPara = body; continue; }
+    if (WARN.test(body) && !(m && VERBS.includes(first))) { out.hazards.push(body.replace(/^(warning|caution|danger)[!:\s-]*/i, "")); pendingWarn = body; continue; }
+    if (inSec(/before you start|pre-?start|prerequisite|preparation|pre-?operation|pre-?use/) && body.length > 10) { out.prereq.push(body); continue; }
+    const imperative = VERBS.includes(first) || VERBS.includes(first.replace(/s$/, ""));
+    if ((m && body.length < 400) || (imperative && body.length < 300 && /[.!]$|^[A-Z]/.test(body))) {
+      const sents = imperative && !m ? body.split(/(?<=[.!])\s+(?=[A-Z])/) : [body];
+      for (const s of sents) { const key = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (s.length < 8 || seenStep.has(key)) continue; seenStep.add(key); cand.push({ text:s, warning:WARN.test(s) ? "" : pendingWarn, section, score:focus.filter(w => (section + " " + s).toLowerCase().includes(w)).length + (m ? 0.5 : 0) + (imperative ? 0.5 : 0) }); pendingWarn = ""; }
+    } else if (/\b(check|ensure|verify|confirm|inspect)\b.*\b(correct|within|limits?|spec|tolerance|quality|free from)\b/i.test(body) && body.length < 220) out.quality.push(body);
+  }
+  let picked = cand; const onTopic = cand.filter(c => c.score >= 1.5); if (focus.length && onTopic.length >= 4) picked = onTopic;
+  const max = { concise:12, standard:25, detailed:60 }[SOP.brief.detail] || 25; if (picked.length > max) picked = picked.slice(0, max);
+  out.steps = picked.map(c => { const t = c.text.replace(/\s+/g, " "); let title = t.replace(/[.,;:!]+$/, ""); const cut = title.search(/[,;:(]| and | then | until | before | after | using | with | so that | to (?=check|make|ensure|allow|prevent)/); if (cut > 10) title = title.slice(0, cut); const words = title.split(" ").slice(0, 7); while (words.length > 2 && /^(the|a|an|at|to|of|for|with|and|is|in|on|it|your|from|into)$/i.test(words[words.length - 1])) words.pop(); title = words.join(" "); return { title:title[0].toUpperCase() + title.slice(1), text:/[.!?]$/.test(t) ? t : t + ".", warning:c.warning ? c.warning.replace(/^(warning|caution|danger)[!:\s-]*/i, "") : "", check:"" }; });
+  ["ppe", "hazards", "tools", "prereq", "quality", "troubleshooting", "records"].forEach(k => out[k] = dedupe(out[k]).slice(0, 25));
+  out.purpose = firstPara || `To describe the safe and correct method for: ${SOP.title}.`;
+  out.scope = `[CONFIRM: who this applies to and where]`;
+  if (SOP.brief.quiz !== false) out.quiz = out.steps.filter(s => s.warning).slice(0, 4).map(s => ({ q:`What is the key safety point when you carry out the step “${s.title}”?`, a:s.warning })).concat(out.ppe.length ? [{ q:"What PPE must be worn for this task?", a:out.ppe.join(", ") }] : []);
+  return out;
+}
+
+/* ---------- Write button ---------- */
+async function writeSop(){
+  if (busy) return; readBrief();
+  const eng = currentEngine(), revise = $("bRevise").checked && SOP.steps.length;
+  if (!SOP.sources.length && !VID.notes && !revise) return status("writeStatus", "Add at least one manual or some pasted text first.", "err");
+  if (!SOP.title || SOP.title === "Untitled SOP") return status("writeStatus", "Type the task this SOP covers first.", "err");
+  if (SOP.steps.length && !revise && eng !== "copilot" && !confirm("Replace the current draft with a newly written one? Pictures on steps with matching titles are kept.")) return;
+  if (eng === "copilot") { $("copilotBox").hidden = false; updateCopilotSize(); $("copilotBox").scrollIntoView({ behavior:"smooth" }); return status("writeStatus", "The request is ready below.", "ok"); }
+  busy = true; abortCtl = new AbortController(); $("writeBtn").disabled = true; $("stopBtn").hidden = false; const prog = $("writeProg"); prog.hidden = false; prog.removeAttribute("value");
+  const say = (t, frac) => { status("writeStatus", t); if (frac != null) prog.value = frac; };
+  try {
+    let draft;
+    if (eng === "builtin") draft = builtinWrite();
+    else if (eng === "device") draft = await deviceWrite(say);
+    else {
+      say("Writing the SOP…"); const parts = [{ text:buildPrompt(true, 900000) }];
+      if (VID.gem) parts.unshift(VID.gem);
+      draft = parseJson(await geminiCall(parts, { json:true }));
+    }
+    applyDraft(draft); await saveNow();
+    status("writeStatus", "", ""); show("edit");
+  } catch (e) { status("writeStatus", e.name === "AbortError" ? "Stopped." : (e.message || String(e)), "err"); }
+  finally { busy = false; abortCtl = null; $("writeBtn").disabled = false; $("stopBtn").hidden = true; prog.hidden = true; }
+}
+$("writeBtn").onclick = writeSop;
+$("stopBtn").onclick = () => abortCtl && abortCtl.abort();
+
+/* ---------- Copilot hand-off ---------- */
+function updateCopilotSize(){ if (!SOP || $("copilotBox").hidden) return; const n = buildPrompt(true).length; $("cpSize").textContent = `With the manual text the request is ${n.toLocaleString("en-GB")} characters.` + (n > 30000 ? " That is too long for many Copilot chat boxes: use “Copy request only” and attach the manual files in Copilot, or download the request as a .txt file and attach that." : ""); }
+$("cpCopyFull").onclick = async () => { readBrief(); status("cpStatus", await copyText(buildPrompt(true)) ? "Copied. Paste it into Copilot, then bring the reply back here." : "Copying was blocked by the browser. Use Download as .txt instead.", "ok"); };
+$("cpCopyShort").onclick = async () => { readBrief(); status("cpStatus", await copyText(buildPrompt(false)) ? "Copied. In Copilot, attach your manual files, paste this request and send." : "Copying was blocked by the browser. Use Download as .txt instead.", "ok"); };
+$("cpDownload").onclick = () => { readBrief(); download(new Blob([buildPrompt(true)], { type:"text/plain" }), "SOP request for Copilot.txt"); };
+$("cpBuild").onclick = async () => { try { readBrief(); applyDraft(parseJson($("cpReply").value)); await saveNow(); $("cpReply").value = ""; status("cpStatus", ""); show("edit"); } catch (e) { status("cpStatus", e.message || String(e), "err"); } };
+
+/* ============================== Edit view ============================== */
+function renderEdit(){
+  document.querySelectorAll("#v-edit [data-f]").forEach(el => el.value = SOP[el.dataset.f] || "");
+  const lists = defs => defs.map(([k, label]) => `<h2>${label}</h2><textarea data-l="${k}" placeholder="One per line">${esc(SOP[k].join("\n"))}</textarea>`).join("");
+  $("listsA").innerHTML = lists(LISTS_A); $("listsB").innerHTML = lists(LISTS_B);
+  document.querySelector("[data-q=quiz]").value = SOP.quiz.map(q => q.q + " | " + q.a).join("\n");
+  renderSteps();
+}
+function renderSteps(){
+  $("steps").innerHTML = SOP.steps.map((s, i) => `<div class="step" data-id="${s.id}">
+    <div class="head"><span class="num">${i + 1}</span><input data-s="title" value="${esc(s.title)}" placeholder="Step title" style="font-weight:700">
+      <button class="btn sm" data-a="up" title="Move up" ${i ? "" : "disabled"}>↑</button><button class="btn sm" data-a="down" title="Move down" ${i < SOP.steps.length - 1 ? "" : "disabled"}>↓</button><button class="btn sm danger" data-a="del" title="Delete step">✕</button></div>
+    <textarea data-s="text" placeholder="What to do">${esc(s.text)}</textarea>
+    <div class="grid" style="margin-top:8px"><div class="warn"><input data-s="warning" value="${esc(s.warning)}" placeholder="⚠ Safety or quality warning (optional)"></div><div><input data-s="check" value="${esc(s.check)}" placeholder="✔ How to know it is right (optional)"></div></div>
+    ${s.img ? `<img src="${s.img.data}" alt="Picture for step ${i + 1}">` : ""}
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-a="img">${s.img ? "Change picture" : "Add a picture"}</button>${s.img ? `<button class="btn sm" data-a="noimg">Remove picture</button>` : ""}${VID.url ? `<button class="btn sm" data-a="frame">Use the current video frame</button>` : ""}<button class="btn sm" data-a="add">+ Step below</button></div>
+  </div>`).join("") || `<p class="hint">No steps yet. Write the SOP from your sources on the first tab, or add steps by hand.</p>`;
+}
+$("v-edit").addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.f) { SOP[el.dataset.f] = el.value; if (el.dataset.f === "title") $("title").textContent = el.value; }
+  else if (el.dataset.l) SOP[el.dataset.l] = el.value.split("\n").map(x => x.trim()).filter(Boolean);
+  else if (el.dataset.q) SOP.quiz = el.value.split("\n").map(l => { const i = l.indexOf("|"); return i < 0 ? { q:l.trim(), a:"" } : { q:l.slice(0, i).trim(), a:l.slice(i + 1).trim() }; }).filter(q => q.q);
+  else if (el.dataset.s) { const st = SOP.steps.find(s => s.id === el.closest(".step").dataset.id); if (st) st[el.dataset.s] = el.value; }
+  else return;
+  touch();
+});
+let imgTarget = null;
+$("steps").onclick = async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.closest(".step").dataset.id, i = SOP.steps.findIndex(s => s.id === id), a = b.dataset.a; if (i < 0) return;
+  if (a === "up" || a === "down") { const j = a === "up" ? i - 1 : i + 1; [SOP.steps[i], SOP.steps[j]] = [SOP.steps[j], SOP.steps[i]]; }
+  else if (a === "del") { if (!confirm("Delete this step?")) return; SOP.steps.splice(i, 1); }
+  else if (a === "add") SOP.steps.splice(i + 1, 0, { id:uid(), title:"", text:"", warning:"", check:"", img:null });
+  else if (a === "noimg") SOP.steps[i].img = null;
+  else if (a === "img") { imgTarget = id; return $("imgFile").click(); }
+  else if (a === "frame") { try { SOP.steps[i].img = await grabFrame($("vid").currentTime); } catch (err) { return alert("Could not take a frame from the video."); } }
+  touch(); renderSteps();
+};
+$("addStep").onclick = () => { SOP.steps.push({ id:uid(), title:"", text:"", warning:"", check:"", img:null }); touch(); renderSteps(); };
+function shrinkImage(src, w0, h0, max){ const k = Math.min(1, (max || 1000) / Math.max(w0, h0)); const c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); return { data:c.toDataURL("image/jpeg", 0.82), w:c.width, h:c.height }; }
+$("imgFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f || !imgTarget) return; const im = new Image(); im.onload = () => { const st = SOP.steps.find(s => s.id === imgTarget); if (st) { st.img = shrinkImage(im, im.naturalWidth, im.naturalHeight); touch(); renderSteps(); } URL.revokeObjectURL(im.src); }; im.onerror = () => alert("That picture could not be opened."); im.src = URL.createObjectURL(f); };
+
+/* ============================== Video ============================== */
+function closeVideo(){ try { $("vid").pause(); } catch (e) {} if (VID.url) URL.revokeObjectURL(VID.url); VID.file = null; VID.url = ""; VID.gem = null; VID.notes = ""; $("vid").removeAttribute("src"); try { $("vid").load(); } catch (e) {} if (grabber) { grabber.removeAttribute("src"); grabber = null; } }
+function renderVideo(){
+  $("vidWrap").hidden = !VID.url; $("vidName").textContent = VID.file ? VID.file.name : (SOP.clips.length ? "Choose the same video again to carry on editing its clips." : "");
+  $("aiVidBtn").hidden = !ST.settings.key; $("aiEditWrap").hidden = !(ST.settings.key || deviceAI === "available");
+  renderClips();
+}
+$("vidBtn").onclick = () => $("vidFile").click();
+$("vidFile").onchange = e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  closeVideo(); VID.file = f; VID.url = URL.createObjectURL(f); const v = $("vid"); v.src = VID.url;
+  v.onerror = () => status("vidStatus", "This browser cannot play that video format. Try an MP4 (H.264) file.", "err");
+  status("vidStatus", ""); renderVideo();
+};
+$("vid").addEventListener("timeupdate", () => { const v = $("vid"); $("vidTime").textContent = fmtT(v.currentTime) + " / " + fmtT(v.duration || 0); });
+let grabber = null;
+async function grabFrame(t){
+  if (!VID.url) throw new Error("no video");
+  if (!grabber) { grabber = document.createElement("video"); grabber.muted = true; grabber.playsInline = true; grabber.preload = "auto"; grabber.src = VID.url; await new Promise((res, rej) => { grabber.onloadeddata = res; grabber.onerror = rej; }); }
+  await new Promise((res, rej) => { const done = () => { grabber.removeEventListener("seeked", done); res(); }; grabber.addEventListener("seeked", done); setTimeout(done, 4000); grabber.currentTime = Math.min(Math.max(0, t), Math.max(0, (grabber.duration || t) - 0.05)); });
+  return shrinkImage(grabber, grabber.videoWidth, grabber.videoHeight, 1000);
+}
+const newClip = (t0, t1, title) => ({ id:uid(), t0:+t0.toFixed(2), t1:+t1.toFixed(2), title:title || "", speed:1, mute:false, stepId:"" });
+$("markBtn").onclick = () => {
+  const v = $("vid"), now = v.currentTime, dur = v.duration || now + 10, last = SOP.clips[SOP.clips.length - 1];
+  if (last && last.open && now > last.t0 + 0.3) last.t1 = +now.toFixed(2);
+  SOP.clips.forEach(c => delete c.open);
+  const c = newClip(now, dur, "Step " + (SOP.clips.length + 1)); c.open = true; SOP.clips.push(c); touch(); renderClips();
+};
+function renderClips(){
+  const has = SOP.clips.length > 0; $("clipCard").hidden = !has; $("exportVidCard").hidden = !has || !VID.url;
+  $("clips").innerHTML = SOP.clips.map((c, i) => `<div class="clip" data-id="${c.id}">
+    <span class="num pill">${i + 1}</span><input data-c="title" value="${esc(c.title)}" placeholder="Caption for this clip">
+    <span></span><div class="row">
+      <input class="t" data-c="t0" value="${fmtT(c.t0)}" title="Start"><button class="btn sm" data-a="in" title="Set the start to the current video time">⇤ now</button>
+      <input class="t" data-c="t1" value="${fmtT(c.t1)}" title="End"><button class="btn sm" data-a="out" title="Set the end to the current video time">now ⇥</button>
+      <select data-c="speed" style="width:auto" title="Playback speed">${[0.5, 1, 1.5, 2, 4].map(s => `<option value="${s}" ${+c.speed === s ? "selected" : ""}>${s}×</option>`).join("")}</select>
+      <label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" data-c="mute" style="width:auto" ${c.mute ? "checked" : ""}>mute</label>
+      <button class="btn sm" data-a="play">▶ Preview</button><button class="btn sm" data-a="up" ${i ? "" : "disabled"}>↑</button><button class="btn sm" data-a="down" ${i < SOP.clips.length - 1 ? "" : "disabled"}>↓</button><button class="btn sm danger" data-a="del">✕</button>
+    </div></div>`).join("");
+}
+$("clips").addEventListener("change", e => {
+  const el = e.target, c = SOP.clips.find(x => x.id === (el.closest(".clip") || {}).dataset.id); if (!c || !el.dataset.c) return;
+  const k = el.dataset.c;
+  if (k === "title") c.title = el.value; else if (k === "mute") c.mute = el.checked; else if (k === "speed") c.speed = +el.value;
+  else { const t = parseT(el.value); if (t != null) c[k] = +t.toFixed(2); if (c.t1 <= c.t0) c.t1 = c.t0 + 0.5; delete c.open; renderClips(); }
+  touch();
+});
+let previewStop = null;
+$("clips").onclick = e => {
+  const b = e.target.closest("[data-a]"); if (!b) return; const i = SOP.clips.findIndex(x => x.id === b.closest(".clip").dataset.id), c = SOP.clips[i], v = $("vid"), a = b.dataset.a;
+  if (a === "play") { if (!VID.url) return status("vidStatus", "Choose the video first.", "err"); if (previewStop) v.removeEventListener("timeupdate", previewStop); v.currentTime = c.t0; v.playbackRate = c.speed || 1; previewStop = () => { if (v.currentTime >= c.t1) { v.pause(); v.playbackRate = 1; v.removeEventListener("timeupdate", previewStop); previewStop = null; } }; v.addEventListener("timeupdate", previewStop); v.play(); return; }
+  if (a === "in") c.t0 = +v.currentTime.toFixed(2); else if (a === "out") c.t1 = +v.currentTime.toFixed(2);
+  else if (a === "up" || a === "down") { const j = a === "up" ? i - 1 : i + 1; [SOP.clips[i], SOP.clips[j]] = [SOP.clips[j], SOP.clips[i]]; }
+  else if (a === "del") SOP.clips.splice(i, 1);
+  if (c.t1 <= c.t0) c.t1 = c.t0 + 0.5; delete c.open;
+  touch(); renderClips();
+};
+$("clipsClear").onclick = () => { if (confirm("Remove all clips?")) { SOP.clips = []; touch(); renderClips(); } };
+$("clipsToSteps").onclick = async () => {
+  if (!VID.url) return status("vidStatus", "Choose the video first so pictures can be taken from it.", "err");
+  let made = 0;
+  for (const c of SOP.clips) {
+    let st = SOP.steps.find(s => s.id === c.stepId);
+    if (!st) { st = { id:uid(), title:c.title || "Step", text:"", warning:"", check:"", img:null }; SOP.steps.push(st); c.stepId = st.id; made++; }
+    status("vidStatus", `Taking a picture for “${st.title}”…`);
+    if (!st.img) { try { st.img = await grabFrame(c.t0 + (c.t1 - c.t0) * 0.4); } catch (e) {} }
+  }
+  touch(); await saveNow(); status("vidStatus", `${made} new step(s) added to the SOP, with pictures. Open “Edit SOP” to write the instructions.`, "ok");
+};
+$("stepsToCaptions").onclick = () => { SOP.clips.forEach((c, i) => { const st = SOP.steps.find(s => s.id === c.stepId) || SOP.steps[i]; if (st) { c.title = st.title; c.stepId = st.id; } }); touch(); renderClips(); };
+
+/* ---------- AI video analysis and AI edit (when an AI writer is available) ---------- */
+$("aiVidBtn").onclick = async () => {
+  if (busy || !VID.file) return; busy = true; const say = t => status("vidStatus", t); $("aiVidBtn").disabled = true;
+  try {
+    VID.gem = VID.gem || await geminiUpload(VID.file, say); say("Watching the video and finding the steps…");
+    const j = parseJson(await geminiCall([VID.gem, { text:`This video shows a work task being carried out${SOP.title && SOP.title !== "Untitled SOP" ? ": " + SOP.title : ""}. Break it into the procedural steps an operator performs. Leave out dead time (walking away, waiting, fumbling, off-task talk).\nReply with ONE JSON object only:\n{"steps":[{"title":"3 to 7 words starting with a verb","text":"exactly what is done, including anything said aloud that explains it","warning":"any hazard visible or mentioned, or empty","start":0,"end":0}]}\nstart and end are times in SECONDS from the beginning of the video (numbers, not text). British English.` }], { json:true }));
+    const dur = $("vid").duration || 1e9, steps = (j.steps || []).filter(s => typeof s.start === "number" && s.end > s.start);
+    if (!steps.length) throw new Error("No steps were found in the video.");
+    SOP.clips = steps.map(s => newClip(Math.min(s.start, dur), Math.min(s.end, dur), asStr(s.title)));
+    VID.notes = steps.map((s, i) => `${i + 1}. ${asStr(s.title)} (${fmtT(s.start)}–${fmtT(s.end)}): ${asStr(s.text)}${asStr(s.warning) ? " WARNING: " + asStr(s.warning) : ""}`).join("\n");
+    if (!SOP.steps.length) { SOP.steps = steps.map((s, i) => ({ id:uid(), title:asStr(s.title), text:asStr(s.text), warning:asStr(s.warning), check:"", img:null })); SOP.clips.forEach((c, i) => c.stepId = SOP.steps[i].id); for (let i = 0; i < SOP.clips.length; i++) { say(`Taking pictures: ${i + 1} of ${SOP.clips.length}…`); try { SOP.steps[i].img = await grabFrame(SOP.clips[i].t0 + (SOP.clips[i].t1 - SOP.clips[i].t0) * 0.4); } catch (e) {} } }
+    touch(); await saveNow(); renderClips(); status("vidStatus", `Found ${steps.length} steps. Check the clips below. What was seen in the video will also be used when you write the SOP.`, "ok");
+  } catch (e) { status("vidStatus", e.message || String(e), "err"); }
+  finally { busy = false; $("aiVidBtn").disabled = false; }
+};
+$("aiEditBtn").onclick = async () => {
+  const ask = $("aiEditText").value.trim(); if (!ask || busy) return; busy = true; status("vidStatus", "Editing…");
+  try {
+    const prompt = `You are a video editor. The video is ${($("vid").duration || 0).toFixed(1)} seconds long. Current clip list (JSON, times in seconds):\n${JSON.stringify(SOP.clips.map(c => ({ title:c.title, start:c.t0, end:c.t1, speed:c.speed, mute:c.mute })))}\n\nApply this instruction: ${ask}\n\nReply with ONE JSON object only: {"clips":[{"title":"","start":0,"end":0,"speed":1,"mute":false}]}. Keep clips you were not asked to change exactly as they are. speed must be one of 0.5, 1, 1.5, 2, 4.`;
+    let reply; if (ST.settings.key) reply = await geminiCall((VID.gem ? [VID.gem] : []).concat([{ text:prompt }]), { json:true }); else { const s = await deviceSession(); try { reply = await s.prompt(prompt); } finally { try { s.destroy(); } catch (e) {} } }
+    const clips = (parseJson(reply).clips || []).filter(c => typeof c.start === "number" && c.end > c.start); if (!clips.length) throw new Error("The editor did not return any clips.");
+    SOP.clips = clips.map(c => { const old = SOP.clips.find(o => o.title === c.title); return Object.assign(newClip(c.start, c.end, asStr(c.title)), { speed:[0.5, 1, 1.5, 2, 4].includes(+c.speed) ? +c.speed : 1, mute:!!c.mute, stepId:old ? old.stepId : "" }); });
+    $("aiEditText").value = ""; touch(); renderClips(); status("vidStatus", "Done. Check the clips below.", "ok");
+  } catch (e) { status("vidStatus", e.message || String(e), "err"); }
+  finally { busy = false; }
+};
+
+/* ---------- Render the edited video (canvas + MediaRecorder, real time, on this device) ---------- */
+const AUD = { ctx:null, rec:null, dest:null };
+function ensureAudio(v){ if (AUD.ctx) return; const C = window.AudioContext || window.webkitAudioContext; AUD.ctx = new C(); const src = AUD.ctx.createMediaElementSource(v); src.connect(AUD.ctx.destination); AUD.rec = AUD.ctx.createGain(); src.connect(AUD.rec); AUD.dest = AUD.ctx.createMediaStreamDestination(); AUD.rec.connect(AUD.dest); }
+function wrapLines(ctx, text, maxW){ const words = String(text).split(/\s+/), lines = []; let cur = ""; for (const w of words) { const t = cur ? cur + " " + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur); return lines; }
+let renderCancel = false;
+async function exportVideo(){
+  const v = $("vid"), clips = SOP.clips.filter(c => c.t1 > c.t0); if (!clips.length || !v.videoWidth) return status("renderStatus", "Load the video and add at least one clip first.", "err");
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return status("renderStatus", "This browser cannot export video. Use a current version of Edge, Chrome or Safari.", "err");
+  const o = { title:$("oTitle").checked, caps:$("oCaps").checked, warn:$("oWarn").checked, audio:$("oAudio").checked, res:+$("oRes").value };
+  const k = Math.min(1, o.res / Math.min(v.videoWidth, v.videoHeight)), W = Math.round(v.videoWidth * k / 2) * 2, H = Math.round(v.videoHeight * k / 2) * 2, u = Math.min(W, H) / 100;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+  const stream = cv.captureStream(30);
+  if (o.audio) { try { ensureAudio(v); await AUD.ctx.resume(); AUD.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e) {} }
+  const mime = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+  const rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond:o.res >= 1080 ? 6e6 : o.res >= 720 ? 3.5e6 : 1.8e6 }, mime ? { mimeType:mime } : {})), chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(res => rec.onstop = res);
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  const total = clips.reduce((n, c) => n + (c.t1 - c.t0) / (c.speed || 1), 0) + (o.title ? 5 : 0); let done = 0;
+  const prog = $("renderProg"); prog.hidden = false; prog.value = 0; $("renderBtn").disabled = true; $("renderStop").hidden = false; $("renderOut").innerHTML = ""; renderCancel = false;
+  const card = async (lines, secs) => { const t0 = performance.now(); while (performance.now() - t0 < secs * 1000 && !renderCancel) { g.fillStyle = "#0b1220"; g.fillRect(0, 0, W, H); g.fillStyle = "#1596c7"; g.fillRect(0, H * 0.5 - u * 16, u * 1.5, u * 32); g.textAlign = "center"; g.textBaseline = "middle"; let y = H / 2 - (lines.length - 1) * u * 4; lines.forEach((l, i) => { g.font = `${i ? 400 : 700} ${i ? u * 4 : u * 6.5}px Arial, sans-serif`; g.fillStyle = i ? "#b8c7d6" : "#fff"; for (const wl of wrapLines(g, l, W * 0.84)) { g.fillText(wl, W / 2, y); y += u * (i ? 6 : 8.5); } }); await frame(); prog.value = Math.min(1, (done + (performance.now() - t0) / 1000) / total); } done += secs; };
+  const overlay = (c, n) => {
+    const st = SOP.steps.find(s => s.id === c.stepId); g.textAlign = "left"; g.textBaseline = "middle";
+    if (o.caps && c.title) { g.font = `700 ${u * 4.6}px Arial, sans-serif`; const lines = wrapLines(g, c.title, W - u * 22), bh = u * 5 + lines.length * u * 6, y0 = H - bh - u * 4; g.fillStyle = "rgba(8,14,24,.78)"; g.fillRect(0, y0, W, bh); g.fillStyle = "#1596c7"; g.fillRect(0, y0, u * 1.2, bh); g.beginPath(); g.arc(u * 8, y0 + bh / 2, u * 3.8, 0, 7); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(String(n), u * 8, y0 + bh / 2 + u * 0.2); g.textAlign = "left"; lines.forEach((l, i) => g.fillText(l, u * 15, y0 + u * 2.5 + u * 3 + i * u * 6)); }
+    if (o.warn && st && st.warning) { g.font = `700 ${u * 3.6}px Arial, sans-serif`; const lines = wrapLines(g, "⚠ " + st.warning, W - u * 10), bh = u * 3 + lines.length * u * 4.8; g.fillStyle = "rgba(224,138,0,.92)"; g.fillRect(0, u * 4, W, bh); g.fillStyle = "#1a1200"; lines.forEach((l, i) => g.fillText(l, u * 5, u * 4 + u * 1.5 + u * 2.4 + i * u * 4.8)); }
+  };
+  const wasMuted = v.muted, wasControls = v.controls; v.controls = false; v.pause();
+  try {
+    rec.start(1000);
+    if (o.title) await card([SOP.title, [SOP.docNo, SOP.version ? "Version " + SOP.version : "", ST.settings.company].filter(Boolean).join("  ·  ")].filter(Boolean), 3);
+    for (let i = 0; i < clips.length && !renderCancel; i++) {
+      const c = clips[i]; status("renderStatus", `Exporting clip ${i + 1} of ${clips.length}…`);
+      try { rec.pause(); } catch (e) {}
+      await new Promise(res => { const ok = () => { v.removeEventListener("seeked", ok); res(); }; v.addEventListener("seeked", ok); setTimeout(ok, 5000); v.currentTime = c.t0; });
+      v.playbackRate = c.speed || 1; v.muted = !o.audio || c.mute; if (AUD.rec) AUD.rec.gain.value = o.audio && !c.mute ? 1 : 0;
+      g.drawImage(v, 0, 0, W, H); overlay(c, i + 1);
+      try { rec.resume(); } catch (e) {}
+      await v.play();
+      while (!renderCancel && v.currentTime < c.t1 && !v.ended) { g.drawImage(v, 0, 0, W, H); overlay(c, i + 1); prog.value = Math.min(1, (done + (v.currentTime - c.t0) / (c.speed || 1)) / total); await frame(); }
+      v.pause(); done += (c.t1 - c.t0) / (c.speed || 1);
+    }
+    if (o.title && !renderCancel) await card(["End of procedure", "Always follow the current written SOP"], 2);
+    for (let i = 0; i < 4; i++) await frame();
+  } finally { try { rec.state !== "inactive" && rec.stop(); } catch (e) {} v.playbackRate = 1; v.muted = wasMuted; v.controls = wasControls; if (AUD.rec) AUD.rec.gain.value = 0; $("renderBtn").disabled = false; $("renderStop").hidden = true; prog.hidden = true; }
+  await stopped;
+  if (renderCancel) return status("renderStatus", "Cancelled.");
+  const type = (rec.mimeType || mime || "video/webm").split(";")[0], blob = new Blob(chunks, { type }), ext = type.includes("mp4") ? ".mp4" : ".webm", name = fileName(" - training video" + ext);
+  status("renderStatus", `Finished: ${(blob.size / 1048576).toFixed(1)} MB${ext === ".webm" ? ". This is a WebM file, which plays in Edge, Chrome and most media players." : ""}`, "ok");
+  const out = $("renderOut"); const a = document.createElement("a"); a.className = "btn pri"; a.textContent = "Download the video"; a.href = URL.createObjectURL(blob); a.download = name; out.appendChild(a);
+  const file = new File([blob], name, { type }); if (navigator.canShare && navigator.canShare({ files:[file] })) { const s = document.createElement("button"); s.className = "btn"; s.textContent = "Share"; s.onclick = () => navigator.share({ files:[file], title:SOP.title }).catch(() => {}); out.appendChild(s); }
+}
+$("renderBtn").onclick = () => renderVideoSafe();
+async function renderVideoSafe(){ try { await exportVideo(); } catch (e) { status("renderStatus", "The export failed: " + (e.message || e), "err"); } }
+$("renderStop").onclick = () => { renderCancel = true; };
+
+/* ============================== Export: preview, PDF, text, Word ============================== */
+const controlRows = () => [["Document number", SOP.docNo], ["Version", SOP.version], ["Department / area", SOP.dept], ["Written by", SOP.owner], ["Approved by", SOP.approver], ["Effective date", ukDate(SOP.effective)], ["Review date", ukDate(SOP.review)]].filter(r => r[1]);
+function sopHtml(){
+  const h = [];
+  if (ST.settings.company) h.push(`<div style="color:#5c6b7d;font-weight:700">${esc(ST.settings.company)}</div>`);
+  h.push(`<h1 style="font-size:22px;margin:4px 0 8px">${esc(SOP.title)}</h1>`, `<table>${controlRows().map(r => `<tr><th style="width:34%">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join("")}</table>`);
+  let n = 0; const sec = (t, body) => body && h.push(`<h2>${++n}. ${esc(t)}</h2>${body}`);
+  const ul = l => l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  sec("Purpose", SOP.purpose && `<p>${esc(SOP.purpose)}</p>`); sec("Scope", SOP.scope && `<p>${esc(SOP.scope)}</p>`);
+  LISTS_A.forEach(([k, label]) => sec(label, ul(SOP[k])));
+  sec("Procedure", SOP.steps.map((s, i) => `<div class="pstep"><p style="margin:10px 0 2px"><b>Step ${i + 1}: ${esc(s.title)}</b></p>${s.warning ? `<div class="pwarn" style="background:var(--amberBg);border-left:4px solid var(--amber);padding:4px 8px;margin:4px 0"><b>⚠ Warning:</b> ${esc(s.warning)}</div>` : ""}<div>${esc(s.text)}</div>${s.check ? `<div><b>✔ Check:</b> ${esc(s.check)}</div>` : ""}${s.img ? `<img src="${s.img.data}" style="max-width:100%;max-height:300px;border-radius:6px;margin-top:6px" alt="">` : ""}</div>`).join(""));
+  LISTS_B.forEach(([k, label]) => k === "troubleshooting" ? sec("Troubleshooting", SOP[k].length ? `<table><tr><th>Problem</th><th>What to do</th></tr>${SOP[k].map(x => { const i = x.indexOf("|"); return `<tr><td>${esc(i < 0 ? x : x.slice(0, i).trim())}</td><td>${esc(i < 0 ? "" : x.slice(i + 1).trim())}</td></tr>`; }).join("")}</table>` : "") : sec(label, ul(SOP[k])));
+  sec("Knowledge check", SOP.quiz.length ? `<ol>${SOP.quiz.map(q => `<li>${esc(q.q)}${q.a ? `<br><i>Answer: ${esc(q.a)}</i>` : ""}</li>`).join("")}</ol>` : "");
+  return h.join("");
+}
+function sopText(){
+  const o = [SOP.title.toUpperCase(), "", ...controlRows().map(r => r[0] + ": " + r[1]), ""]; let n = 0;
+  const sec = (t, lines) => { if (lines && lines.length) o.push(`${++n}. ${t.toUpperCase()}`, ...lines, ""); };
+  sec("Purpose", SOP.purpose && [SOP.purpose]); sec("Scope", SOP.scope && [SOP.scope]);
+  LISTS_A.forEach(([k, l]) => sec(l, SOP[k].map(x => "- " + x)));
+  sec("Procedure", SOP.steps.flatMap((s, i) => [`Step ${i + 1}: ${s.title}`, s.warning && "  WARNING: " + s.warning, "  " + s.text, s.check && "  Check: " + s.check].filter(Boolean)));
+  LISTS_B.forEach(([k, l]) => sec(l.replace(/ \(.*/, ""), SOP[k].map(x => "- " + x.replace(" | ", " → "))));
+  sec("Knowledge check", SOP.quiz.map((q, i) => `${i + 1}. ${q.q}${q.a ? "\n   Answer: " + q.a : ""}`));
+  return o.join("\n");
+}
+$("xPdf").onclick = () => { $("print").innerHTML = sopHtml() + `<h2>Training sign-off</h2><table><tr><th>Name</th><th>Date</th><th>Trainer</th><th>Signature</th></tr>${"<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>".repeat(6)}</table>`; window.print(); };
+$("xCopy").onclick = async () => status("xStatus", await copyText(sopText()) ? "Copied. Paste it into your company template." : "Copying was blocked by the browser.", "ok");
+$("xJson").onclick = () => download(new Blob([JSON.stringify(SOP)], { type:"application/json" }), fileName(".sop.json"));
+$("xWord").onclick = async () => { try { status("xStatus", "Building the Word document…"); download(docxBlob(), fileName(".docx")); status("xStatus", "Downloaded.", "ok"); } catch (e) { status("xStatus", "Could not build the Word document: " + (e.message || e), "err"); } };
+
+/* ---------- Minimal ZIP writer (stored, no compression) so no extra library is needed ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files, mimeType){
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    parts.push(h.buffer, name, data); central.push(c.buffer, name); off += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((n, p) => n + (p.byteLength), 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob(parts.concat(central, [e.buffer]), { type:mimeType });
+}
+/* ---------- Word (.docx) ---------- */
+const X = t => String(t == null ? "" : t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function docxBlob(){
+  const run = (t, o) => `<w:r>${o ? `<w:rPr>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}</w:rPr>` : ""}<w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+  const P = (inner, style, ppr) => `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ""}${ppr || ""}</w:pPr>${inner}</w:p>`;
+  const bullet = t => P(run("•\t" + t), "", '<w:tabs><w:tab w:val="left" w:pos="360"/></w:tabs><w:ind w:left="360" w:hanging="360"/><w:spacing w:after="60"/>');
+  const table = (rows, widths, head) => `<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="9AA9B8"/>`).join("")}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>${rows.map((r, ri) => `<w:tr>${r.map((cell, ci) => { const hd = head === "row" ? ri === 0 : head === "col" ? ci === 0 : false; return `<w:tc><w:tcPr><w:tcW w:w="${widths[ci]}" w:type="dxa"/>${hd ? '<w:shd w:val="clear" w:color="auto" w:fill="DCEBF5"/>' : ""}</w:tcPr>${P(run(cell, hd ? { b:1 } : null), "", '<w:spacing w:before="40" w:after="40"/>')}</w:tc>`; }).join("")}</w:tr>`).join("")}</w:tbl>${P("")}`;
+  const media = [], body = [];
+  const picture = img => { const id = media.length + 1, b = atob(img.data.split(",")[1]), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i); media.push(u8); const k = Math.min(1, 3960000 / (img.w * 9525), 2880000 / (img.h * 9525)), cx = Math.round(img.w * 9525 * k), cy = Math.round(img.h * 9525 * k);
+    return P(`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, "", '<w:ind w:left="360"/>'); };
+  if (ST.settings.company) body.push(P(run(ST.settings.company, { b:1, color:"5C6B7D" })));
+  body.push(P(run("Standard Operating Procedure", { color:"0E6E95", b:1 })), P(run(SOP.title), "Title"), table(controlRows(), [3000, 6600], "col"));
+  let n = 0; const sec = (t, parts) => { if (parts && parts.length) body.push(P(run(`${++n}. ${t}`), "Heading1"), ...parts); };
+  sec("Purpose", SOP.purpose && [P(run(SOP.purpose))]); sec("Scope", SOP.scope && [P(run(SOP.scope))]);
+  LISTS_A.forEach(([k, l]) => sec(l, SOP[k].map(bullet)));
+  sec("Procedure", SOP.steps.flatMap((s, i) => [P(run(`Step ${i + 1}: ${s.title}`), "Heading2"), s.warning && P(run("⚠ Warning: ", { b:1 }) + run(s.warning), "", '<w:pBdr><w:left w:val="single" w:sz="24" w:space="6" w:color="E08A00"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="FFF4DE"/><w:ind w:left="360"/>'), ...s.text.split("\n").filter(x => x.trim()).map(t => P(run(t), "", '<w:ind w:left="360"/>')), s.check && P(run("✔ Check: ", { b:1, color:"1C7C45" }) + run(s.check), "", '<w:ind w:left="360"/>'), s.img && picture(s.img)].filter(Boolean)));
+  LISTS_B.forEach(([k, l]) => k === "troubleshooting" ? sec("Troubleshooting", SOP[k].length ? [table([["Problem", "What to do"]].concat(SOP[k].map(x => { const i = x.indexOf("|"); return i < 0 ? [x, ""] : [x.slice(0, i).trim(), x.slice(i + 1).trim()]; })), [4000, 5600], "row")] : []) : sec(l, SOP[k].map(bullet)));
+  sec("Knowledge check", SOP.quiz.flatMap((q, i) => [P(run(`${i + 1}. ${q.q}`, { b:1 }), "", '<w:keepNext/>'), q.a && P(run("Answer: " + q.a, { i:1 }), "", '<w:ind w:left="360"/>')].filter(Boolean)));
+  sec("Training sign-off", [P(run("I have read and understood this procedure and have been shown how to carry it out safely.")), table([["Name", "Date", "Trainer", "Signature"]].concat(Array.from({ length:6 }, () => ["", "", "", ""])), [3000, 1600, 2500, 2500], "row")]);
+  sec("Revision history", [table([["Version", "Date", "Change", "By"], [SOP.version || "1.0", ukDate(SOP.effective) || ukDate(today()), "First issue", SOP.owner || ""], ["", "", "", ""]], [1400, 1800, 4400, 2000], "row")]);
+  const st = (id, name, sz, color, before) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${color}"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const footer = `${head}<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr>${run([SOP.docNo, SOP.title, SOP.version ? "v" + SOP.version : ""].filter(Boolean).join("  ·  ") + "  ·  Page ", { color:"5C6B7D" })}<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>${run("  ·  Uncontrolled when printed", { color:"5C6B7D" })}</w:p></w:ftr>`;
+  const files = [
+    { name:"[Content_Types].xml", data:`${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>` },
+    { name:"_rels/.rels", data:`${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>` },
+    { name:"docProps/core.xml", data:`${head}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(SOP.title)}</dc:title><dc:creator>${X(SOP.owner || ST.settings.author || "SOP Builder")}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>` },
+    { name:"word/_rels/document.xml.rels", data:`${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${media.map((m, i) => `<Relationship Id="rImg${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i + 1}.jpeg"/>`).join("")}</Relationships>` },
+    { name:"word/styles.xml", data:`${head}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${st("Title", "Title", 40, "0B1F33", 0)}${st("Heading1", "heading 1", 28, "0E6E95", 320)}${st("Heading2", "heading 2", 24, "152233", 200)}</w:styles>` },
+    { name:"word/footer1.xml", data:footer },
+    { name:"word/document.xml", data:`${head}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>` }
+  ].concat(media.map((m, i) => ({ name:`word/media/image${i + 1}.jpeg`, data:m })));
+  return zip(files, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+}
+
+/* ============================== Settings ============================== */
+function renderSettings(){
+  $("sCompany").value = ST.settings.company || ""; $("sAuthor").value = ST.settings.author || ""; $("sKey").value = ST.settings.key || ""; $("sModel").value = ST.settings.model || "";
+  const dev = { available:"Ready on this device.", downloadable:"Supported. The model downloads the first time you use it.", downloading:"The model is downloading.", unavailable:"Not available in this browser. It needs a recent version of Microsoft Edge or Google Chrome on a supported computer, and your organisation may have it switched off." }[deviceAI] || "Checking…";
+  $("engineInfo").innerHTML = [["On-device AI", dev], ["Copilot hand-off", "Always available. Works with any Copilot you can open, including its Claude models."], ["Built-in writer", "Always available, works offline."], ["Gemini API key", ST.settings.key ? "Key saved." : "No key saved (optional)."]].map(r => `<li><div class="grow"><b>${r[0]}</b><small>${r[1]}</small></div></li>`).join("");
+  status("sStatus", "");
+}
+$("sSave").onclick = async () => { Object.assign(ST.settings, { company:$("sCompany").value.trim(), author:$("sAuthor").value.trim(), key:$("sKey").value.replace(/\s+/g, ""), model:$("sModel").value.trim() || "gemini-flash-latest" }); await DB.set("settings", ST.settings); status("sStatus", "Saved.", "ok"); };
+
+/* ============================== Start ============================== */
+(async function init(){
+  ST.settings = Object.assign(ST.settings, await DB.get("settings", {}));
+  ST.index = await DB.get("index", []);
+  show("home");
+  await detectDeviceAI();
+  if (!$("v-build").hidden) renderBuild();
+  if (!$("v-settings").hidden) renderSettings();
+  try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js"); } catch (e) {}
+})();
+window.addEventListener("beforeunload", () => { if (SOP) saveNow(); });
+</script>
+</body>
+</html>
