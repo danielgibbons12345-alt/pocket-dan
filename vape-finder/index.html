@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vape Finder</title>
+<style>
+:root{--bg:#06100f;--card:#0d1b1a;--line:#1d3835;--fg:#d8f3ee;--dim:#7fa59f;--acc:#2ee6c5;--warn:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px 40px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 2px;letter-spacing:.5px}
+h1 span{color:var(--acc)}
+p.sub{margin:0 0 10px;color:var(--dim);font-size:14px}
+.view{position:relative;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:220px}
+.view canvas{display:block;width:100%;height:auto}
+#ov{position:absolute;left:0;top:0;pointer-events:none}
+#ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--dim);padding:20px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button,.btn{flex:1;min-width:130px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px 10px;font:inherit;text-align:center;cursor:pointer}
+button.pri,.btn.pri{background:var(--acc);color:#04201b;border-color:var(--acc);font-weight:600}
+button.on{border-color:var(--acc);color:var(--acc)}
+input[type=file]{display:none}
+.seg{display:flex;gap:6px;margin:10px 0}
+.seg button{min-width:0;padding:10px 6px}
+.ctl{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center;font-size:14px;color:var(--dim)}
+.ctl input{width:100%;accent-color:var(--acc)}
+#status{font-size:13px;color:var(--warn);min-height:18px;margin:6px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:0 12px}
+summary{padding:12px 0;cursor:pointer;font-weight:600}
+.room{margin:0 0 12px}
+.room b{color:var(--acc);font-size:14px}
+label.chk{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.note{color:var(--dim);font-size:13px;margin:6px 0 12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VAPE <span>FINDER</span></h1>
+  <p class="sub">Not real X-ray, but it makes things in dark gaps and clutter stand out.</p>
+
+  <div class="view">
+    <canvas id="out" width="640" height="480"></canvas>
+    <canvas id="ov" width="640" height="480"></canvas>
+    <div id="ph">Start the live camera, or take a photo of a shelf, drawer or under the sofa.</div>
+  </div>
+  <div id="status"></div>
+
+  <div class="row">
+    <button class="pri" id="live">Live scan</button>
+    <label class="btn pri" for="photo">Take photo</label>
+    <input type="file" id="photo" accept="image/*" capture="environment">
+  </div>
+  <div class="row">
+    <button id="torch" style="display:none">Torch</button>
+    <button id="ai">AI object spotting: off</button>
+    <button id="zoom" style="display:none">Zoom photo</button>
+  </div>
+
+  <div class="seg" id="modes">
+    <button data-m="xray" class="on">X-ray</button>
+    <button data-m="bright">Brighten</button>
+    <button data-m="plain">Normal</button>
+  </div>
+  <div class="ctl">
+    <span>Brightness</span><input type="range" id="gain" min="0.5" max="6" step="0.1" value="2.5">
+    <span>Edges</span><input type="range" id="edge" min="0" max="4" step="0.1" value="1.6">
+  </div>
+
+  <p class="note">Tip: shine your torch in, hold the phone steady, and sweep slowly. X-ray mode makes outlines glow, so a vape shows as a long thin shape. The AI spotting needs internet and was not trained on vapes, so it guesses at phone, remote, bottle or toothbrush shapes and flags those as possible.</p>
+
+  <details open>
+    <summary>Search checklist</summary>
+    <div id="list"></div>
+  </details>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const out = $('out'), octx = out.getContext('2d', {willReadFrequently:true});
+const ov = $('ov'), vctx = ov.getContext('2d');
+const work = document.createElement('canvas'), wctx = work.getContext('2d', {willReadFrequently:true});
+let mode = 'xray', stream = null, video = null, raf = 0, lastT = 0, still = null, zoomed = false;
+let aiOn = false, model = null, detecting = false, lastDet = 0, dets = [];
+
+const status = t => $('status').textContent = t || '';
+
+function process(w, h) {
+  const img = wctx.getImageData(0, 0, w, h), d = img.data, n = w * h;
+  const gain = +$('gain').value, edge = +$('edge').value;
+  if (mode === 'plain') { octx.putImageData(img, 0, 0); return; }
+  if (mode === 'bright') {
+    const inv = 1 / 2.2;
+    for (let i = 0; i < d.length; i += 4) {
+      for (let c = 0; c < 3; c++) d[i + c] = Math.min(255, 255 * Math.pow(d[i + c] / 255, inv) * (gain / 2));
+    }
+    octx.putImageData(img, 0, 0); return;
+  }
+  const g = new Float32Array(n);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const v = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+    g[i] = Math.min(255, 255 * Math.pow(v, 1 / 2.2) * (gain / 2));
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, p = i * 4;
+      let m = 0;
+      if (x > 0 && y > 0 && x < w - 1 && y < h - 1) {
+        const a = g[i - w - 1], b = g[i - w], c = g[i - w + 1], dd = g[i - 1], e = g[i + 1], f = g[i + w - 1], gg = g[i + w], hh = g[i + w + 1];
+        const sx = (c + 2 * e + hh) - (a + 2 * dd + f), sy = (f + 2 * gg + hh) - (a + 2 * b + c);
+        m = Math.sqrt(sx * sx + sy * sy);
+      }
+      const v = Math.min(255, m * edge * 0.6 + g[i] * 0.3);
+      d[p] = v * 0.3; d[p + 1] = v; d[p + 2] = v * 0.9; d[p + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+}
+
+function draw(source, sw, sh, maxW) {
+  const s = Math.min(1, maxW / sw), w = Math.round(sw * s), h = Math.round(sh * s);
+  if (work.width !== w || work.height !== h) { work.width = w; work.height = h; out.width = ov.width = w; out.height = ov.height = h; }
+  wctx.drawImage(source, 0, 0, w, h);
+  process(w, h);
+}
+
+function loop(t) {
+  raf = requestAnimationFrame(loop);
+  if (!video || video.readyState < 2 || t - lastT < 70) return;
+  lastT = t;
+  draw(video, video.videoWidth, video.videoHeight, 560);
+  if (aiOn) maybeDetect(t);
+}
+
+async function startLive() {
+  stopLive();
+  still = null; $('zoom').style.display = 'none';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}, audio:false});
+  } catch (e) {
+    status('Live camera is blocked here. Use "Take photo" instead, or open this file in Safari or Chrome and allow the camera.');
+    return;
+  }
+  video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.srcObject = stream;
+  await video.play().catch(() => {});
+  $('ph').style.display = 'none';
+  $('live').textContent = 'Stop scan'; $('live').classList.add('on');
+  const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+  if (caps.torch) $('torch').style.display = '';
+  status('');
+  raf = requestAnimationFrame(loop);
+}
+function stopLive() {
+  cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video = null; torchOn = false;
+  $('live').textContent = 'Live scan'; $('live').classList.remove('on');
+  $('torch').style.display = 'none';
+}
+$('live').onclick = () => stream ? stopLive() : startLive();
+
+let torchOn = false;
+$('torch').onclick = async () => {
+  if (!stream) return;
+  torchOn = !torchOn;
+  try { await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:torchOn}]}); $('torch').classList.toggle('on', torchOn); }
+  catch (e) { status('Torch is not available on this camera.'); }
+};
+
+$('photo').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  stopLive();
+  const bmp = await createImageBitmap(f).catch(() => null);
+  if (!bmp) { status('Could not read that photo.'); return; }
+  still = bmp; $('ph').style.display = 'none'; $('zoom').style.display = '';
+  dets = []; vctx.clearRect(0, 0, ov.width, ov.height);
+  renderStill(); status('');
+  if (aiOn) runDetect();
+  e.target.value = '';
+};
+function renderStill() { if (still) draw(still, still.width, still.height, 1100); }
+
+$('zoom').onclick = () => {
+  zoomed = !zoomed;
+  const v = document.querySelector('.view');
+  v.style.overflow = zoomed ? 'auto' : 'hidden';
+  v.style.maxHeight = zoomed ? '70vh' : '';
+  out.style.width = ov.style.width = zoomed ? '220%' : '100%';
+  $('zoom').classList.toggle('on', zoomed);
+};
+
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+  if (!stream) renderStill();
+});
+['gain', 'edge'].forEach(id => $(id).oninput = () => { if (!stream) renderStill(); });
+
+/* AI spotting */
+const LIKELY = ['cell phone', 'remote', 'bottle', 'toothbrush', 'mouse'];
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+async function ensureModel() {
+  if (model) return true;
+  status('Loading AI model (needs internet)...');
+  try {
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+    model = await cocoSsd.load();
+    status(''); return true;
+  } catch (e) { status('Could not load the AI model. Check your connection.'); aiOn = false; $('ai').textContent = 'AI object spotting: off'; $('ai').classList.remove('on'); return false; }
+}
+$('ai').onclick = async () => {
+  aiOn = !aiOn;
+  $('ai').textContent = 'AI object spotting: ' + (aiOn ? 'on' : 'off');
+  $('ai').classList.toggle('on', aiOn);
+  if (!aiOn) { dets = []; vctx.clearRect(0, 0, ov.width, ov.height); return; }
+  if (await ensureModel() && still) runDetect();
+};
+function maybeDetect(t) { if (!detecting && model && t - lastDet > 700) { lastDet = t; runDetect(); } }
+async function runDetect() {
+  if (!model || detecting) return;
+  detecting = true;
+  try { dets = await model.detect(work, 12, 0.25); drawDets(); } catch (e) {}
+  detecting = false;
+}
+function drawDets() {
+  vctx.clearRect(0, 0, ov.width, ov.height);
+  vctx.lineWidth = Math.max(2, ov.width / 300); vctx.font = Math.max(12, ov.width / 40) + 'px system-ui';
+  for (const d of dets) {
+    const hot = LIKELY.includes(d.class), [x, y, w, h] = d.bbox;
+    vctx.strokeStyle = hot ? '#ffb020' : 'rgba(46,230,197,.45)';
+    vctx.strokeRect(x, y, w, h);
+    if (hot) {
+      const t = 'possible vape? (' + d.class + ')';
+      vctx.fillStyle = '#ffb020'; vctx.fillRect(x, y - 20, vctx.measureText(t).width + 8, 20);
+      vctx.fillStyle = '#201400'; vctx.fillText(t, x + 4, y - 5);
+    }
+  }
+}
+
+/* Checklist */
+const ROOMS = {
+  'Living room': ['Down the sofa cushions', 'Under the sofa and chairs', 'Behind cushions and throws', 'Coffee table and shelves', 'Pockets of coats and hoodies'],
+  'Kitchen': ['Worktops by the kettle', 'Drawers and cupboards', 'Behind the bin', 'Windowsills'],
+  'Bedroom': ['Bedside table and drawers', 'Under and inside the bed', 'Between mattress and bedframe', 'Pockets of clothes in the wash'],
+  'Bathroom': ['Cistern top and window ledge', 'Cabinet and shelves'],
+  'Car': ['Door pockets and cupholders', 'Under and between the seats', 'Glovebox and boot'],
+  'Other': ['Work bag and jacket linings', 'Kids\' toy boxes', 'Back garden, steps and doorstep', 'Call or text whoever you last saw it with']
+};
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('vapeFinder') || '{}'); } catch (e) {}
+const list = $('list');
+for (const [room, spots] of Object.entries(ROOMS)) {
+  const div = document.createElement('div'); div.className = 'room';
+  div.innerHTML = '<b>' + room + '</b>';
+  spots.forEach((s, i) => {
+    const id = room + i, l = document.createElement('label'); l.className = 'chk';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!saved[id];
+    c.onchange = () => { saved[id] = c.checked; try { localStorage.setItem('vapeFinder', JSON.stringify(saved)); } catch (e) {} };
+    l.appendChild(c); l.appendChild(document.createTextNode(s)); div.appendChild(l);
+  });
+  list.appendChild(div);
+}
+</script>
+</body>
+</html>
