@@ -125,7 +125,7 @@
 
 <div id="overlay">
   <div id="panel">
-    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v8</span></h2>
+    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v9</span></h2>
     <small id="firstrun" style="display:none;margin-bottom:8px">First time setup: Santa needs a free Gemini key to think. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, paste it below and press Save. It is kept only on this device.</small>
     <label>Gemini API key</label>
     <input id="fKey" type="password" placeholder="Paste key here" autocomplete="off">
@@ -226,7 +226,7 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
     const body={
       systemInstruction:{parts:[{text:systemPrompt()}]},
       contents:h,
-      generationConfig:{temperature:0.95,maxOutputTokens:400,...(noThink?{}:{thinkingConfig:{thinkingBudget:0}})}
+      generationConfig:{temperature:0.95,maxOutputTokens:noThink?2048:1024,...(noThink?{}:{thinkingConfig:{thinkingBudget:0}})}
     };
     const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -234,7 +234,7 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
     if(!r.ok){const msg=(j.error&&j.error.message)||('HTTP '+r.status);if(!noThink&&/thinking|budget/i.test(msg))return ask(true);throw new Error(msg);}
     const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
     const text=(parts||[]).map(p=>p.text||'').join('').trim();
-    if(!text)throw new Error('Empty reply');
+    if(!text){if(!noThink)return ask(true);throw new Error('Empty reply ('+((j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||'no reason')+')');}
     return text;
   }
 
