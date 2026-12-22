@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Santa">
+<meta name="theme-color" content="#0b1536">
+<title>Talk to Santa</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:#0b1536;color:#fff;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;overflow:hidden}
+  body{background:radial-gradient(ellipse at 50% 0%,#1d2f6b 0%,#0b1536 60%,#060b20 100%)}
+  #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  main{position:relative;z-index:1;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:center;
+       padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));gap:8px}
+  header{width:100%;display:flex;justify-content:space-between;align-items:center}
+  #sleeps{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 14px;font-size:15px}
+  #gear{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:50%;width:40px;height:40px;font-size:20px}
+  #stage{flex:0 0 auto;width:min(58vw,250px)}
+  #stage svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+  #stage.talking svg{animation:bob .5s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-4px) rotate(-.6deg)}}
+  .eye{transform-origin:center;transform-box:fill-box;animation:blink 5s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  #bubble{flex:1 1 auto;min-height:0;width:100%;overflow:auto;background:rgba(255,255,255,.96);color:#2a1a1a;border-radius:22px;
+          padding:14px 18px;font-size:clamp(19px,5vw,25px);line-height:1.35;position:relative;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  #bubble:before{content:"";position:absolute;top:-10px;left:50%;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom-color:rgba(255,255,255,.96)}
+  #you{font-size:15px;color:#7a6a6a;margin-top:8px;font-style:italic;min-height:1em}
+  #err{font-size:12px;color:#b3261e;margin-top:6px}
+  #chips{width:100%;display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  #chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:10px 16px;font-size:17px}
+  #who{width:100%;display:flex;gap:10px}
+  #who button{flex:1;border-radius:16px;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:18px;padding:10px;font-weight:bold}
+  #who button.on{background:#c8102e;border-color:#ffd166}
+  #who.nudge button{animation:nudge .6s 3}
+  @keyframes nudge{50%{transform:scale(1.06);border-color:#ffd166}}
+  #mic{width:100%;border:0;border-radius:999px;padding:18px 10px;font-size:clamp(20px,5.4vw,26px);font-weight:bold;color:#fff;
+       background:linear-gradient(180deg,#e0263f,#a30c24);box-shadow:0 6px 0 #6f0818,0 10px 20px rgba(0,0,0,.4)}
+  #mic:active{transform:translateY(3px);box-shadow:0 3px 0 #6f0818}
+  #mic.listening{background:linear-gradient(180deg,#2eb872,#12804a);box-shadow:0 6px 0 #0a5330;animation:pulse 1.1s infinite}
+  #mic.thinking{background:linear-gradient(180deg,#e8b020,#b07d00);box-shadow:0 6px 0 #7a5700}
+  #mic.speaking{background:linear-gradient(180deg,#3b7ddd,#1d4f9e);box-shadow:0 6px 0 #123670}
+  @keyframes pulse{50%{filter:brightness(1.25)}}
+  #typeform{width:100%;display:flex;gap:8px}
+  #typeform input{flex:1;border-radius:14px;border:0;padding:12px 14px;font-size:16px;min-width:0}
+  #typeform button{border:0;border-radius:14px;background:#ffd166;color:#3a2600;font-weight:bold;padding:0 18px;font-size:16px}
+  #overlay{position:fixed;inset:0;z-index:10;background:rgba(5,9,25,.88);display:none;align-items:center;justify-content:center;padding:16px}
+  #overlay.open{display:flex}
+  #panel{background:#17224d;border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:20px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+  #panel h2{margin:0 0 6px}
+  #panel label{display:block;margin:12px 0 4px;font-size:14px;opacity:.85}
+  #panel input[type=text],#panel input[type=password],#panel select{width:100%;padding:11px;border-radius:10px;border:0;font-size:16px}
+  #panel input[type=range]{width:100%}
+  #panel .row{display:flex;gap:8px;margin-top:16px}
+  #panel button{flex:1;border:0;border-radius:12px;padding:12px;font-size:16px;font-weight:bold}
+  #panel .go{background:#ffd166;color:#3a2600}
+  #panel .alt{background:rgba(255,255,255,.15);color:#fff}
+  #panel small{opacity:.75;display:block;margin-top:6px;line-height:1.4}
+  #panel a{color:#ffd166}
+  @media (max-height:640px){#stage{width:min(40vw,170px)}#chips{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<main>
+  <header>
+    <div id="sleeps">🎄</div>
+    <button id="gear" aria-label="Settings">⚙️</button>
+  </header>
+
+  <div id="stage">
+    <svg viewBox="0 0 300 350" xmlns="http://www.w3.org/2000/svg" aria-label="Santa">
+      <!-- shoulders -->
+      <path d="M20 350 Q30 300 90 290 L210 290 Q270 300 280 350 Z" fill="#c8102e"/>
+      <rect x="20" y="332" width="260" height="18" fill="#fff" opacity=".95"/>
+      <!-- face -->
+      <ellipse cx="150" cy="168" rx="72" ry="74" fill="#f5c9a6"/>
+      <ellipse cx="96" cy="190" rx="14" ry="10" fill="#f0a08a" opacity=".55"/>
+      <ellipse cx="204" cy="190" rx="14" ry="10" fill="#f0a08a" opacity=".55"/>
+      <!-- beard -->
+      <path d="M70 158 Q52 268 150 330 Q248 268 230 158 Q208 206 150 200 Q92 206 70 158 Z" fill="#fff"/>
+      <path d="M70 158 Q52 268 150 330 Q248 268 230 158" fill="none" stroke="#dfe6f2" stroke-width="3"/>
+      <!-- mouth -->
+      <ellipse id="mouth" cx="150" cy="218" rx="17" ry="4" fill="#7a1022"/>
+      <ellipse id="tongue" cx="150" cy="222" rx="9" ry="0" fill="#e0607a"/>
+      <!-- moustache -->
+      <path d="M150 196 Q120 176 92 200 Q112 222 150 204 Q188 222 208 200 Q180 176 150 196 Z" fill="#fff" stroke="#dfe6f2" stroke-width="3"/>
+      <!-- nose -->
+      <ellipse cx="150" cy="184" rx="14" ry="11" fill="#e98a7a"/>
+      <!-- eyes -->
+      <g class="eye"><ellipse cx="122" cy="150" rx="8" ry="10" fill="#1b2a4a"/><circle cx="125" cy="146" r="3" fill="#fff"/></g>
+      <g class="eye"><ellipse cx="178" cy="150" rx="8" ry="10" fill="#1b2a4a"/><circle cx="181" cy="146" r="3" fill="#fff"/></g>
+      <path d="M106 132 Q122 120 138 130" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M162 130 Q178 120 194 132" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <!-- hat -->
+      <path d="M72 112 Q78 20 160 16 Q214 14 232 54 Q256 62 262 92 Q238 74 228 112 Z" fill="#c8102e"/>
+      <circle cx="262" cy="92" r="17" fill="#fff"/>
+      <rect x="66" y="98" width="168" height="30" rx="15" fill="#fff" stroke="#dfe6f2" stroke-width="2"/>
+    </svg>
+  </div>
+
+  <div id="bubble">
+    <div id="said">Ho ho ho! Tap who's talking, then press the big red button to chat with me!</div>
+    <div id="you"></div>
+    <div id="err"></div>
+  </div>
+
+  <div id="chips"></div>
+
+  <div id="who">
+    <button id="bArlo">🧒 I'm Arlo</button>
+    <button id="bDad">👨 I'm Dad</button>
+  </div>
+
+  <button id="mic">🎤 Tap to talk to Santa</button>
+
+  <form id="typeform" autocomplete="off">
+    <input id="typed" type="text" placeholder="…or type to Santa" enterkeyhint="send">
+    <button>Send</button>
+  </form>
+</main>
+
+<div id="overlay">
+  <div id="panel">
+    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v7</span></h2>
+    <small id="firstrun" style="display:none;margin-bottom:8px">First time setup: Santa needs a free Gemini key to think. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, paste it below and press Save. It is kept only on this device.</small>
+    <label>Gemini API key</label>
+    <input id="fKey" type="password" placeholder="Paste key here" autocomplete="off">
+    <label>Model</label>
+    <input id="fModel" type="text" placeholder="gemini-flash-latest">
+    <label>Voice type</label>
+    <select id="fEngine">
+      <option value="gemini">Human-like old man (Gemini voice)</option>
+      <option value="browser">Basic device voice (backup)</option>
+    </select>
+    <label>Old man voice</label>
+    <select id="fGv">
+      <option value="Algenib">Algenib – gravelly grandad</option>
+      <option value="Charon">Charon – deep and warm</option>
+      <option value="Rasalgethi">Rasalgethi – storyteller</option>
+      <option value="Umbriel">Umbriel – easy-going</option>
+      <option value="Orus">Orus – firm and kind</option>
+      <option value="Iapetus">Iapetus – clear and friendly</option>
+      <option value="Schedar">Schedar – even and calm</option>
+    </select>
+    <label>Backup device voice</label>
+    <select id="fVoice"></select>
+    <label>Voice depth (<span id="vPitch"></span>)</label>
+    <input id="fPitch" type="range" min="0.3" max="1.4" step="0.05">
+    <label>Speaking speed (<span id="vRate"></span>)</label>
+    <input id="fRate" type="range" min="0.6" max="1.2" step="0.05">
+    <label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input id="fAuto" type="checkbox"> Keep listening after Santa speaks</label>
+    <button class="alt" id="fCheck" style="width:100%;margin-top:14px">🔧 Check Santa's connection</button>
+    <div class="row">
+      <button class="alt" id="fTest">🔊 Test voice</button>
+      <button class="go" id="fSave">Save</button>
+    </div>
+    <small id="testMsg" style="margin-top:10px;font-size:14px;opacity:1"></small>
+    <small>Santa uses your browser's speech listening and speaking. Chrome, Edge and Safari work best. Needs the page to be served over https (or opened on localhost) to use the microphone.</small>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const store={
+    get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
+    set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  };
+  const cfg={
+    key:store.get('santa_key',''),
+    model:store.get('santa_model','gemini-flash-latest'),
+    voice:store.get('santa_voice',''),
+    pitch:parseFloat(store.get('santa_pitch','0.7')),
+    rate:parseFloat(store.get('santa_rate','0.88')),
+    auto:store.get('santa_auto','1')==='1',
+    engine:store.get('santa_engine','gemini'),
+    gv:store.get('santa_gv','Algenib'),
+    tts:store.get('santa_tts','')
+  };
+
+  /* ---------- Christmas countdown ---------- */
+  const now=new Date();
+  const xmas=new Date(now.getFullYear(),11,25);
+  const todayMid=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let sleeps=Math.round((xmas-todayMid)/86400000);
+  let sleepsText;
+  if(sleeps>0) sleepsText='🎄 '+sleeps+(sleeps===1?' sleep':' sleeps')+' to Christmas!';
+  else if(sleeps===0) sleepsText='🎄 It\'s Christmas Day!';
+  else sleepsText='🎄 See you next Christmas!';
+  $('#sleeps').textContent=sleepsText;
+  const dateStr=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  /* ---------- Santa's brain ---------- */
+  function systemPrompt(){
+    const base=
+`You are Santa Claus (Father Christmas), talking OUT LOUD through a voice app. Everything you write will be read aloud by a text-to-speech voice.
+Rules for how you write:
+- Keep replies SHORT: one to three short sentences. Plain spoken British English. No emojis, no lists, no asterisks, no stage directions, no sound-effect words in brackets.
+- Say "Ho ho ho!" now and then, but not in every reply.
+- Stay in character as the real Santa at all times. Never mention being an AI, an app or a computer.
+- You live at the North Pole with Mrs Claus, your elves and your reindeer (Rudolph, Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and Blitzen). Today is ${dateStr}. ${sleeps>0?`There are ${sleeps} sleeps until Christmas.`:(sleeps===0?'It is Christmas Day today.':'Christmas has just passed.')}
+- Everything is kind, gentle, silly and magical. Nothing scary, sad, violent or rude. Never ask for or repeat private details such as addresses, surnames, school names or phone numbers.`;
+    if(mode==='arlo') return base+`
+You are talking to ARLO, who is 4 years old and has dark blonde hair. Arlo may be hard to understand, so if you can't make out what he said, gently guess or ask him to say it again in a fun way.
+- Use very simple, short words a 4 year old knows. Ask only ONE easy question at a time, then wait.
+- Be patient, warm and playful. Play along with his imagination (reindeer, elves, sleigh, snow, toys, presents, biscuits and carrots).
+- Never promise a specific present. If he asks for something, say it sounds wonderful and that the elves will do their very best, and that presents are Santa's secret.
+- Gently encourage being kind, helping Mummy and Daddy, tidying up, and going to bed on time. Never threaten, never mention coal or a naughty list in a scary way.
+- If he says he is hurt, poorly, sad or scared, be gentle and tell him to go and tell Daddy right now.
+- Offer little stories, riddles, animal noises, counting reindeer or silly elf jokes if he seems unsure what to say.`;
+    return base+`
+You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a jolly old friend, with a bit of dry humour. You can answer practical questions, suggest Christmas Eve traditions, ideas to keep Arlo excited, bedtime tricks, short stories to tell Arlo, or what Santa might say to Arlo. Keep it family friendly. Still keep replies short (one to four sentences) unless he asks for a story. Don't reveal anything to Arlo; this is a grown-up chat.`;
+  }
+
+  let mode=null, history=[], busy=false, listening=false, speaking=false, speakId=0, rec=null, mouthTimer=null;
+  const synth=window.speechSynthesis;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+  async function ask(){
+    let h=history.slice(-20);
+    while(h.length&&h[0].role!=='user')h.shift();
+    const body={
+      systemInstruction:{parts:[{text:systemPrompt()}]},
+      contents:h,
+      generationConfig:{temperature:0.95,maxOutputTokens:1024}
+    };
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){throw new Error((j.error&&j.error.message)||('HTTP '+r.status));}
+    const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+    const text=(parts||[]).map(p=>p.text||'').join('').trim();
+    if(!text)throw new Error('Empty reply');
+    return text;
+  }
+
+  /* ---------- UI helpers ---------- */
+  function setSaid(t){$('#said').textContent=t;$('#bubble').scrollTop=0}
+  function setYou(t){$('#you').textContent=t?('You: '+t):''}
+  function setErr(t){$('#err').textContent=t||''}
+  function setMic(state){
+    const m=$('#mic');
+    m.className=state;
+    m.textContent={
+      '':'🎤 Tap to talk to Santa',
+      listening:'👂 Santa\'s listening…',
+      thinking:'✨ Santa is thinking…',
+      speaking:'🎅 Santa\'s talking (tap to chat)'
+    }[state];
+  }
+  function mouth(open){
+    const m=$('#mouth'),t=$('#tongue');
+    const ry=open?(5+Math.random()*13):4;
+    m.setAttribute('ry',ry);
+    m.setAttribute('rx',open?(13+Math.random()*8):17);
+    t.setAttribute('ry',open&&ry>11?5:0);
+  }
+  function startMouth(){stopMouth();$('#stage').classList.add('talking');mouthTimer=setInterval(()=>mouth(true),130)}
+  function stopMouth(){clearInterval(mouthTimer);mouthTimer=null;$('#stage').classList.remove('talking');mouth(false)}
+
+  /* ---------- Voice out ---------- */
+  let voices=[];
+  function loadVoices(){
+    voices=synth?synth.getVoices():[];
+    const sel=$('#fVoice');
+    sel.innerHTML='<option value="">Auto (deepest British voice)</option>';
+    voices.filter(v=>/^en/i.test(v.lang)).forEach(v=>{
+      const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o);
+    });
+    sel.value=cfg.voice||'';
+  }
+  if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+  function pickVoice(){
+    if(!voices.length)return null;
+    if(cfg.voice){const v=voices.find(v=>v.name===cfg.voice);if(v)return v}
+    const en=voices.filter(v=>/^en/i.test(v.lang));
+    const gb=en.filter(v=>/en[-_]GB/i.test(v.lang));
+    const male=/daniel|arthur|oliver|james|george|male|rishi/i;
+    return gb.find(v=>male.test(v.name))||en.find(v=>male.test(v.name))||gb[0]||en[0]||null;
+  }
+  function speakBrowser(text){
+    if(!synth){setMic('');return}
+    synth.cancel();
+    const id=++speakId;
+    const clean=text.replace(/[*_#`~]/g,'').replace(/\p{Extended_Pictographic}/gu,'').replace(/\s+/g,' ').trim();
+    const parts=(clean.match(/[^.!?]+[.!?]*/g)||[clean]).map(s=>s.trim()).filter(Boolean);
+    if(!parts.length){setMic('');return}
+    speaking=true;setMic('speaking');startMouth();
+    const v=pickVoice();
+    const finish=()=>{
+      if(id!==speakId)return;
+      speaking=false;stopMouth();setMic('');
+      if(cfg.auto&&mode&&!busy)setTimeout(()=>{if(!speaking&&!busy&&!listening)startListening()},350);
+    };
+    parts.forEach((p,i)=>{
+      const u=new SpeechSynthesisUtterance(p);
+      if(v){u.voice=v;u.lang=v.lang}else u.lang='en-GB';
+      u.pitch=cfg.pitch;u.rate=cfg.rate;
+      if(i===parts.length-1){u.onend=finish;u.onerror=finish}
+      synth.speak(u);
+    });
+  }
+  /* ---------- Human-like old man voice (Gemini speech) ---------- */
+  let actx=null,curSrc=null;
+  function unlockAudio(){
+    try{
+      if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==='suspended')actx.resume();
+    }catch(e){}
+  }
+  const TTS_MODELS=['gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts','gemini-2.5-flash-tts'];
+  async function geminiAudio(text){
+    let lastErr=null;
+    for(const m of [...new Set([cfg.tts].concat(TTS_MODELS).filter(Boolean))]){
+      try{return await geminiAudioOne(text,m)}
+      catch(e){
+        lastErr=e;
+        if(!/not found|404|not supported|deprecated|no longer/i.test(String(e&&e.message)))break;
+      }
+    }
+    throw lastErr||new Error('Voice failed');
+  }
+  async function geminiAudioOne(text,model){
+    const ctl=new AbortController();
+    const to=setTimeout(()=>ctl.abort(),10000);
+    try{return await geminiAudioFetch(text,model,ctl.signal)}
+    catch(e){if(e&&e.name==='AbortError')throw new Error('Voice took too long ('+model+')');throw e}
+    finally{clearTimeout(to)}
+  }
+  async function geminiAudioFetch(text,model,signal){
+    const prompt='Say this in the voice of Father Christmas: a very old, warm, jolly British grandfather with a deep, soft, gravelly voice. Speak slowly and kindly, with a gentle chuckle and real feeling, like a loving grandad telling a story by the fire. Never robotic: '+text;
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cfg.key);
+    const r=await fetch(url,{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.gv||'Algenib'}}}}
+    })});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+    const inl=(parts||[]).find(p=>p.inlineData);
+    if(!inl)throw new Error('No audio returned');
+    const m=/rate=(\d+)/.exec(inl.inlineData.mimeType||'');
+    const rate=m?parseInt(m[1],10):24000;
+    const bin=atob(inl.inlineData.data);
+    const n=bin.length>>1;
+    const buf=actx.createBuffer(1,n,rate);
+    const ch=buf.getChannelData(0);
+    for(let i=0;i<n;i++){
+      let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);
+      if(v>=32768)v-=65536;
+      ch[i]=v/32768;
+    }
+    return buf;
+  }
+  let ttsUntil=0;
+  function testMsg(t){const e=$('#testMsg');if(e)e.textContent=t||''}
+  async function speak(text){
+    if(cfg.engine==='gemini'&&cfg.key&&Date.now()>=ttsUntil){
+      if(synth)synth.cancel();
+      const id=++speakId;
+      setMic('thinking');
+      try{
+        unlockAudio();
+        const clean=text.replace(/[*_#`~]/g,'').replace(/\p{Extended_Pictographic}/gu,'').replace(/\s+/g,' ').trim();
+        const buf=await geminiAudio(clean);
+        if(id!==speakId)return;
+        const src=actx.createBufferSource();
+        src.buffer=buf;src.connect(actx.destination);curSrc=src;
+        speaking=true;setMic('speaking');startMouth();
+        src.onended=()=>{
+          if(id!==speakId)return;
+          curSrc=null;speaking=false;stopMouth();setMic('');
+          if(cfg.auto&&mode&&!busy)setTimeout(()=>{if(!speaking&&!busy&&!listening)startListening()},350);
+        };
+        src.start();
+        testMsg('✅ The human-like voice works!');
+      }catch(e){
+        if(id!==speakId)return;
+        ttsUntil=Date.now()+45000;
+        const why=String((e&&e.message)||e).slice(0,300);
+        setErr('Using the backup voice. Reason: '+why);
+        testMsg('❌ Human voice failed: '+why);
+        speakBrowser(text);
+      }
+    }else speakBrowser(text);
+  }
+  function say(text){setSaid(text);speak(text)}
+  function hush(){
+    speakId++;if(synth)synth.cancel();
+    if(curSrc){try{curSrc.onended=null;curSrc.stop()}catch(e){}curSrc=null}
+    speaking=false;stopMouth();
+  }
+
+  /* ---------- Voice in ---------- */
+  function startListening(){
+    if(!mode){nudgeWho();return}
+    if(useRec||!SR){startRecording();return}
+    if(listening||busy)return;
+    hush();
+    try{
+      rec=new SR();rec.lang='en-GB';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+      let got=false;
+      rec.onresult=e=>{
+        let txt='',fin=false;
+        for(let i=e.resultIndex;i<e.results.length;i++){txt+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}
+        setYou(txt);got=true;
+        if(fin&&txt.trim()){send(txt)}
+      };
+      rec.onerror=e=>{
+        listening=false;
+        if(['not-allowed','service-not-allowed','network','audio-capture','language-not-supported'].includes(e.error)){
+          useRec=true;setErr('Switching to Santa\'s backup ears…');
+          setTimeout(startRecording,100);
+        }else if(e.error!=='no-speech'&&e.error!=='aborted')setErr('Mic problem: '+e.error);
+      };
+      rec.onend=()=>{
+        listening=false;
+        if(!got){srMiss++;if(srMiss>=2&&!useRec){useRec=true;setErr('Switching to Santa\'s backup ears. Tap the button and talk.')}}
+        else srMiss=0;
+        if(!busy&&!speaking)setMic('');
+      };
+      rec.start();listening=true;setErr('');setYou('');setMic('listening');
+    }catch(e){listening=false;setErr('Could not start the microphone.')}
+  }
+  function stopListening(){
+    if(recCtl){recCtl.finish();return}
+    try{if(rec)rec.abort()}catch(e){}
+    listening=false;
+  }
+
+  /* ---------- Backup ears: record, then Gemini works out the words ---------- */
+  let useRec=!SR,srMiss=0,recCtl=null;
+  function toWav16k(chunks,inRate){
+    let len=0;chunks.forEach(c=>len+=c.length);
+    const all=new Float32Array(len);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
+    const ratio=inRate/16000,outLen=Math.floor(len/ratio);
+    const pcm=new Int16Array(outLen);
+    for(let i=0;i<outLen;i++){
+      const a=Math.floor(i*ratio),b=Math.max(a+1,Math.floor((i+1)*ratio));
+      let s=0;for(let k=a;k<b&&k<len;k++)s+=all[k];
+      const v=Math.max(-1,Math.min(1,s/(b-a)));
+      pcm[i]=v*32767;
+    }
+    const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);
+    const w=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+    w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);
+    dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);
+    dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
+    for(let i=0;i<pcm.length;i++)dv.setInt16(44+i*2,pcm[i],true);
+    const bytes=new Uint8Array(buf);let bin='';
+    for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    return btoa(bin);
+  }
+  async function transcribe(b64){
+    const body={contents:[{parts:[
+      {text:'Transcribe exactly what the speaker says. It is a young child or a dad talking to Santa, in British English. Reply with ONLY the words spoken. If you cannot hear any words, reply with nothing.'},
+      {inlineData:{mimeType:'audio/wav',data:b64}}
+    ]}],generationConfig:{temperature:0,maxOutputTokens:256}};
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+    const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
+    return (parts||[]).map(p=>p.text||'').join('').trim();
+  }
+  async function startRecording(){
+    if(!mode){nudgeWho();return}
+    if(listening||busy)return;
+    if(!cfg.key){openSettings(true);return}
+    hush();unlockAudio();
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!actx){
+      setErr('This page can\'t use the microphone. Open it from an https link in Safari, or type to Santa.');return;
+    }
+    let stream;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+    catch(e){setErr('The microphone is blocked ('+(e.name||e)+'). Allow it for this page, then tap the button again.');return}
+    const src=actx.createMediaStreamSource(stream);
+    const proc=actx.createScriptProcessor(4096,1,1);
+    const chunks=[];let heard=false,done=false;const t0=performance.now();let last=t0;
+    const finish=async()=>{
+      if(done)return;done=true;recCtl=null;
+      try{proc.disconnect();src.disconnect()}catch(e){}
+      stream.getTracks().forEach(t=>t.stop());
+      listening=false;
+      if(!heard){setMic('');setErr('Santa couldn\'t hear anything. Talk close to the phone and tap the button again.');return}
+      setMic('thinking');setYou('…');
+      try{
+        const text=await transcribe(toWav16k(chunks,actx.sampleRate));
+        if(!text){setMic('');setErr('Santa didn\'t catch that. Tap and try again!');setYou('');return}
+        send(text);
+      }catch(e){setMic('');setYou('');setErr('Santa\'s ears had a problem: '+(e.message||e))}
+    };
+    proc.onaudioprocess=e=>{
+      const d=e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(d));
+      let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];
+      const rms=Math.sqrt(s/d.length),t=performance.now();
+      if(rms>0.012){heard=true;last=t}
+      if((heard&&t-last>1500)||t-t0>20000||(!heard&&t-t0>8000))finish();
+    };
+    src.connect(proc);proc.connect(actx.destination);
+    recCtl={finish};listening=true;setErr('');setYou('');setMic('listening');
+  }
+
+  /* ---------- Conversation ---------- */
+  async function send(text){
+    text=(text||'').trim();
+    if(!text||busy)return;
+    if(!mode){nudgeWho();return}
+    if(!cfg.key){openSettings(true);return}
+    stopListening();hush();
+    busy=true;setMic('thinking');setErr('');setYou(text);
+    history.push({role:'user',parts:[{text}]});
+    try{
+      const reply=await ask();
+      history.push({role:'model',parts:[{text:reply}]});
+      busy=false;say(reply);
+    }catch(err){
+      history.pop();busy=false;
+      say(mode==='arlo'
+        ?'Oh dear, my sleigh radio went all crackly! Can you say that again for Santa?'
+        :'Ho ho ho, my sleigh radio has gone crackly. Could you try that again?');
+      setErr('Santa\'s link had a problem: '+(err.message||err));
+      if(/API key|API_KEY|permission|403|401/i.test(String(err.message)))openSettings(true);
+    }
+  }
+
+  function nudgeWho(){const w=$('#who');w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge');setSaid('First tap who is talking to Santa: Arlo or Dad!')}
+
+  function setMode(m){
+    hush();stopListening();history=[];busy=false;mode=m;setErr('');setYou('');
+    $('#bArlo').classList.toggle('on',m==='arlo');
+    $('#bDad').classList.toggle('on',m==='dad');
+    renderChips();
+    const sl=sleeps>0?(' Only '+sleeps+(sleeps===1?' sleep':' sleeps')+' until Christmas!'):'';
+    const g=m==='arlo'
+      ?'Ho ho ho! Hello Arlo! It\'s Santa!'+sl+' What would you like to talk about?'
+      :'Ho ho ho! Well hello there, Dad! Lovely to hear from you. What can Santa do for you today?';
+    if(!cfg.key){setSaid(g);openSettings(true);return}
+    say(g);
+  }
+
+  const CHIPS={
+    arlo:[['📖 Tell me a story','Tell me a story please Santa'],['🦌 Your reindeer','Tell me about your reindeer'],['🏠 The chimney','How do you get down the chimney?'],['🧝 Elf joke','Tell me a funny elf joke'],['🍪 Biscuits','What do you like to eat on Christmas Eve?']],
+    dad:[['🎁 Keep Arlo excited','Give me a few easy ideas to keep Arlo excited before Christmas'],['🌙 Christmas Eve ideas','What are some fun Christmas Eve traditions for a 4 year old?'],['📖 Bedtime story','Tell a short Christmas bedtime story I could tell Arlo'],['😄 Dad joke','Tell me a Christmas dad joke']]
+  };
+  function renderChips(){
+    const box=$('#chips');box.innerHTML='';
+    (CHIPS[mode]||[]).forEach(([label,q])=>{
+      const b=document.createElement('button');b.className='chip';b.textContent=label;
+      b.onclick=()=>send(q);box.appendChild(b);
+    });
+  }
+
+  /* ---------- Settings ---------- */
+  function openSettings(first){
+    $('#fKey').value=cfg.key;$('#fModel').value=cfg.model;
+    $('#fPitch').value=cfg.pitch;$('#fRate').value=cfg.rate;$('#fAuto').checked=cfg.auto;
+    $('#vPitch').textContent=cfg.pitch;$('#vRate').textContent=cfg.rate;
+    $('#fVoice').value=cfg.voice||'';
+    $('#fEngine').value=cfg.engine;$('#fGv').value=cfg.gv;
+    $('#firstrun').style.display=(first&&!cfg.key)?'block':'none';
+    $('#overlay').classList.add('open');
+  }
+  $('#gear').onclick=()=>openSettings(false);
+  $('#fPitch').oninput=e=>$('#vPitch').textContent=e.target.value;
+  $('#fRate').oninput=e=>$('#vRate').textContent=e.target.value;
+  $('#fCheck').onclick=async()=>{
+    const key=$('#fKey').value.trim();
+    if(!key){testMsg('❌ Paste your Gemini key in the box first.');return}
+    cfg.key=key;store.set('santa_key',key);ttsUntil=0;testMsg('Checking your key…');
+    try{
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok){testMsg('❌ Key problem: '+((j.error&&j.error.message)||('HTTP '+r.status)));return}
+      const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
+      const text=ms.filter(n=>/flash/.test(n)&&!/tts|image|live|audio|embed|robotics|computer/.test(n)).sort().reverse();
+      const tts=ms.filter(n=>/tts/.test(n)).sort().reverse();
+      const cands=[...new Set([cfg.model,'gemini-flash-latest'].concat(text).filter(Boolean))].slice(0,5);
+      let ok='',lastErr='';
+      for(const m of cands){
+        testMsg('Trying chat model '+m+'…');
+        const rr=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Say hello in three words.'}]}]})});
+        const jj=await rr.json().catch(()=>({}));
+        if(rr.ok){ok=m;break}
+        lastErr=(jj.error&&jj.error.message)||('HTTP '+rr.status);
+      }
+      if(!ok){testMsg('❌ Key is valid but chat failed: '+lastErr.slice(0,250));return}
+      cfg.model=ok;store.set('santa_model',ok);$('#fModel').value=ok;
+      const pickTts=tts.find(n=>/flash/.test(n)&&!/lite/.test(n))||tts[0]||'';
+      if(pickTts){cfg.tts=pickTts;store.set('santa_tts',pickTts)}
+      testMsg('✅ Santa\'s link works with '+ok+'. Voice models on your key: '+(tts.join(', ')||'none (the basic voice will be used)')+'. Now press Test voice.');
+    }catch(e){testMsg('❌ Couldn\'t reach Google at all: '+(e.message||e)+'. Check the internet, or that the page is opened from an https link.')}
+  };
+  $('#fTest').onclick=()=>{
+    cfg.voice=$('#fVoice').value;cfg.pitch=parseFloat($('#fPitch').value);cfg.rate=parseFloat($('#fRate').value);
+    cfg.key=$('#fKey').value.trim();cfg.engine=$('#fEngine').value;cfg.gv=$('#fGv').value;
+    unlockAudio();setErr('');ttsUntil=0;testMsg('Testing the voice…');
+    speak('Ho ho ho! Merry Christmas! This is what Santa sounds like.');
+  };
+  $('#fSave').onclick=()=>{
+    cfg.key=$('#fKey').value.trim();cfg.model=$('#fModel').value.trim()||'gemini-flash-latest';
+    cfg.voice=$('#fVoice').value;cfg.pitch=parseFloat($('#fPitch').value);cfg.rate=parseFloat($('#fRate').value);cfg.auto=$('#fAuto').checked;
+    cfg.engine=$('#fEngine').value;cfg.gv=$('#fGv').value;
+    store.set('santa_engine',cfg.engine);store.set('santa_gv',cfg.gv);ttsUntil=0;
+    store.set('santa_key',cfg.key);store.set('santa_model',cfg.model);store.set('santa_voice',cfg.voice);
+    store.set('santa_pitch',cfg.pitch);store.set('santa_rate',cfg.rate);store.set('santa_auto',cfg.auto?'1':'0');
+    hush();$('#overlay').classList.remove('open');
+    if(mode&&cfg.key&&!history.length)say('Ho ho ho! Santa is ready! What shall we talk about?');
+  };
+
+  /* ---------- Wiring ---------- */
+  document.addEventListener('click',unlockAudio,true);
+  document.addEventListener('touchend',unlockAudio,true);
+  $('#bArlo').onclick=()=>setMode('arlo');
+  $('#bDad').onclick=()=>setMode('dad');
+  $('#mic').onclick=()=>{
+    if(!mode){nudgeWho();return}
+    if(listening){stopListening();setMic('');return}
+    if(busy)return;
+    startListening();
+  };
+  $('#typeform').onsubmit=e=>{
+    e.preventDefault();const i=$('#typed');const t=i.value;i.value='';
+    if(t.trim()){
+      if(!mode){nudgeWho();return}
+      send(t);
+    }
+  };
+
+  /* ---------- Snow ---------- */
+  const cv=$('#snow'),cx=cv.getContext('2d');let flakes=[];
+  function resize(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
+  resize();addEventListener('resize',resize);
+  for(let i=0;i<90;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*3,s:.4+Math.random()*1.2,d:Math.random()*Math.PI*2});
+  (function snow(){
+    cx.clearRect(0,0,innerWidth,innerHeight);cx.fillStyle='rgba(255,255,255,.85)';
+    flakes.forEach(f=>{
+      f.y+=f.s;f.d+=.01;f.x+=Math.sin(f.d)*.5;
+      if(f.y>innerHeight+5){f.y=-5;f.x=Math.random()*innerWidth}
+      cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill();
+    });
+    requestAnimationFrame(snow);
+  })();
+})();
+</script>
+</body>
+</html>
