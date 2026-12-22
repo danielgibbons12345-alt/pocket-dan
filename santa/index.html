@@ -125,7 +125,7 @@
 
 <div id="overlay">
   <div id="panel">
-    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v7</span></h2>
+    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v8</span></h2>
     <small id="firstrun" style="display:none;margin-bottom:8px">First time setup: Santa needs a free Gemini key to think. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, paste it below and press Save. It is kept only on this device.</small>
     <label>Gemini API key</label>
     <input id="fKey" type="password" placeholder="Paste key here" autocomplete="off">
@@ -199,7 +199,7 @@
     const base=
 `You are Santa Claus (Father Christmas), talking OUT LOUD through a voice app. Everything you write will be read aloud by a text-to-speech voice.
 Rules for how you write:
-- Keep replies SHORT: one to three short sentences. Plain spoken British English. No emojis, no lists, no asterisks, no stage directions, no sound-effect words in brackets.
+- Keep replies SHORT: one or two short sentences. Plain spoken British English. No emojis, no lists, no asterisks, no stage directions, no sound-effect words in brackets.
 - Say "Ho ho ho!" now and then, but not in every reply.
 - Stay in character as the real Santa at all times. Never mention being an AI, an app or a computer.
 - You live at the North Pole with Mrs Claus, your elves and your reindeer (Rudolph, Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner and Blitzen). Today is ${dateStr}. ${sleeps>0?`There are ${sleeps} sleeps until Christmas.`:(sleeps===0?'It is Christmas Day today.':'Christmas has just passed.')}
@@ -220,18 +220,18 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
   const synth=window.speechSynthesis;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
-  async function ask(){
+  async function ask(noThink){
     let h=history.slice(-20);
     while(h.length&&h[0].role!=='user')h.shift();
     const body={
       systemInstruction:{parts:[{text:systemPrompt()}]},
       contents:h,
-      generationConfig:{temperature:0.95,maxOutputTokens:1024}
+      generationConfig:{temperature:0.95,maxOutputTokens:400,...(noThink?{}:{thinkingConfig:{thinkingBudget:0}})}
     };
     const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
-    if(!r.ok){throw new Error((j.error&&j.error.message)||('HTTP '+r.status));}
+    if(!r.ok){const msg=(j.error&&j.error.message)||('HTTP '+r.status);if(!noThink&&/thinking|budget/i.test(msg))return ask(true);throw new Error(msg);}
     const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
     const text=(parts||[]).map(p=>p.text||'').join('').trim();
     if(!text)throw new Error('Empty reply');
@@ -358,6 +358,18 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
   }
   let ttsUntil=0;
   function testMsg(t){const e=$('#testMsg');if(e)e.textContent=t||''}
+  function playBuf(buf,id,onEnd){
+    const src=actx.createBufferSource();
+    src.buffer=buf;src.connect(actx.destination);curSrc=src;
+    speaking=true;setMic('speaking');startMouth();
+    src.onended=()=>{if(id!==speakId)return;curSrc=null;onEnd()};
+    src.start();
+  }
+  function finishSpeech(id){
+    if(id!==speakId)return;
+    speaking=false;stopMouth();setMic('');
+    if(cfg.auto&&mode&&!busy)setTimeout(()=>{if(!speaking&&!busy&&!listening)startListening()},350);
+  }
   async function speak(text){
     if(cfg.engine==='gemini'&&cfg.key&&Date.now()>=ttsUntil){
       if(synth)synth.cancel();
@@ -366,18 +378,26 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
       try{
         unlockAudio();
         const clean=text.replace(/[*_#`~]/g,'').replace(/\p{Extended_Pictographic}/gu,'').replace(/\s+/g,' ').trim();
-        const buf=await geminiAudio(clean);
+        const sents=(clean.match(/[^.!?]+[.!?]*/g)||[clean]).map(x=>x.trim()).filter(Boolean);
+        const first=sents[0],rest=sents.slice(1).join(' ');
+        const p1=geminiAudio(first);
+        const p2=rest?geminiAudio(rest):null;
+        if(p2)p2.catch(()=>{});
+        const b1=await p1;
         if(id!==speakId)return;
-        const src=actx.createBufferSource();
-        src.buffer=buf;src.connect(actx.destination);curSrc=src;
-        speaking=true;setMic('speaking');startMouth();
-        src.onended=()=>{
-          if(id!==speakId)return;
-          curSrc=null;speaking=false;stopMouth();setMic('');
-          if(cfg.auto&&mode&&!busy)setTimeout(()=>{if(!speaking&&!busy&&!listening)startListening()},350);
-        };
-        src.start();
         testMsg('✅ The human-like voice works!');
+        playBuf(b1,id,async()=>{
+          if(!p2){finishSpeech(id);return}
+          try{
+            const b2=await p2;
+            if(id!==speakId)return;
+            playBuf(b2,id,()=>finishSpeech(id));
+          }catch(e){
+            if(id!==speakId)return;
+            ttsUntil=Date.now()+45000;
+            speakBrowser(rest);
+          }
+        });
       }catch(e){
         if(id!==speakId)return;
         ttsUntil=Date.now()+45000;
