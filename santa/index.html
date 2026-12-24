@@ -125,7 +125,7 @@
 
 <div id="overlay">
   <div id="panel">
-    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v9</span></h2>
+    <h2>🎅 Santa settings <span style="font-size:12px;opacity:.6">v10</span></h2>
     <small id="firstrun" style="display:none;margin-bottom:8px">First time setup: Santa needs a free Gemini key to think. Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, paste it below and press Save. It is kept only on this device.</small>
     <label>Gemini API key</label>
     <input id="fKey" type="password" placeholder="Paste key here" autocomplete="off">
@@ -194,6 +194,9 @@
   $('#sleeps').textContent=sleepsText;
   const dateStr=now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 
+  const GH=()=>({'Content-Type':'application/json','x-goog-api-key':cfg.key});
+  const CHAT_MODELS=['gemini-flash-lite-latest','gemini-3.8-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
+
   /* ---------- Santa's brain ---------- */
   function systemPrompt(){
     const base=
@@ -220,7 +223,7 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
   const synth=window.speechSynthesis;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 
-  async function ask(noThink){
+  async function ask(noThink,mi=0){
     let h=history.slice(-20);
     while(h.length&&h[0].role!=='user')h.shift();
     const body={
@@ -228,13 +231,27 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
       contents:h,
       generationConfig:{temperature:0.95,maxOutputTokens:noThink?2048:1024,...(noThink?{}:{thinkingConfig:{thinkingBudget:0}})}
     };
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const mdl=[...new Set([cfg.model].concat(CHAT_MODELS).filter(Boolean))];
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl[mi])+':generateContent';
+    let r;
+    try{r=await fetch(url,{method:'POST',headers:GH(),body:JSON.stringify(body)})}
+    catch(e){throw new Error('Can\'t reach Google ('+(e.message||e)+'). If you use a VPN, ad blocker or Private Relay, try turning it off.')}
     const j=await r.json().catch(()=>({}));
-    if(!r.ok){const msg=(j.error&&j.error.message)||('HTTP '+r.status);if(!noThink&&/thinking|budget/i.test(msg))return ask(true);throw new Error(msg);}
+    if(!r.ok){
+      const msg=(j.error&&j.error.message)||('HTTP '+r.status);
+      if(!noThink&&/thinking|budget/i.test(msg))return ask(true,mi);
+      if(r.status===429)throw new Error('Free daily limit reached for now ('+mdl[mi]+'). Try again a bit later.');
+      if(/api key|permission|denied/i.test(msg))throw new Error(msg);
+      if(mi+1<mdl.length)return ask(noThink,mi+1);
+      throw new Error(msg);
+    }
     const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
     const text=(parts||[]).map(p=>p.text||'').join('').trim();
-    if(!text){if(!noThink)return ask(true);throw new Error('Empty reply ('+((j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||'no reason')+')');}
+    if(!text){
+      if(!noThink)return ask(true,mi);
+      if(mi+1<mdl.length)return ask(noThink,mi+1);
+      throw new Error('Empty reply ('+((j.candidates&&j.candidates[0]&&j.candidates[0].finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||'no reason')+')');
+    }
     return text;
   }
 
@@ -333,8 +350,8 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
   }
   async function geminiAudioFetch(text,model,signal){
     const prompt='Say this in the voice of Father Christmas: a very old, warm, jolly British grandfather with a deep, soft, gravelly voice. Speak slowly and kindly, with a gentle chuckle and real feeling, like a loving grandad telling a story by the fire. Never robotic: '+text;
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(cfg.key);
-    const r=await fetch(url,{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+    const r=await fetch(url,{method:'POST',signal,headers:GH(),body:JSON.stringify({
       contents:[{parts:[{text:prompt}]}],
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:cfg.gv||'Algenib'}}}}
     })});
@@ -480,8 +497,8 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
       {text:'Transcribe exactly what the speaker says. It is a young child or a dad talking to Santa, in British English. Reply with ONLY the words spoken. If you cannot hear any words, reply with nothing.'},
       {inlineData:{mimeType:'audio/wav',data:b64}}
     ]}],generationConfig:{temperature:0,maxOutputTokens:256}};
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent?key='+encodeURIComponent(cfg.key);
-    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(cfg.model||'gemini-flash-latest')+':generateContent';
+    const r=await fetch(url,{method:'POST',headers:GH(),body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
     const parts=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts;
@@ -594,7 +611,7 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
     if(!key){testMsg('❌ Paste your Gemini key in the box first.');return}
     cfg.key=key;store.set('santa_key',key);ttsUntil=0;testMsg('Checking your key…');
     try{
-      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});
       const j=await r.json().catch(()=>({}));
       if(!r.ok){testMsg('❌ Key problem: '+((j.error&&j.error.message)||('HTTP '+r.status)));return}
       const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/',''));
@@ -604,7 +621,7 @@ You are now talking to ARLO'S DAD, a grown-up. Chat naturally and warmly like a 
       let ok='',lastErr='';
       for(const m of cands){
         testMsg('Trying chat model '+m+'…');
-        const rr=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Say hello in three words.'}]}]})});
+        const rr=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent',{method:'POST',headers:GH(),body:JSON.stringify({contents:[{role:'user',parts:[{text:'Say hello in three words.'}]}]})});
         const jj=await rr.json().catch(()=>({}));
         if(rr.ok){ok=m;break}
         lastErr=(jj.error&&jj.error.message)||('HTTP '+rr.status);
